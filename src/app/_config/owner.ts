@@ -114,8 +114,7 @@ export const OWNER = {
    *   2. Save it as /public/social-preview.png
    *   3. This field is already set to the right URL — no change needed.
    *
-   * Leave as-is if you haven't created one yet; the preview will just show
-   * no image until you add the file.
+   * The template ships with a RetroFolio preview. Replace it with your own.
    */
   socialImage: "/social-preview.png",
 
