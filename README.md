@@ -1,238 +1,148 @@
 <div align="center">
 
+<img src="docs/media/logo.svg" width="520" alt="RetroFolio">
+
+**A developer portfolio inside a 1997 bedroom.**
+Scroll towards the desk, boot the computer, and your projects load from cassettes.
+
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/retrofolio-cover.png" />
-  <img src="docs/media/retrofolio-cover.gif" width="320" alt="RetroFolio wordmark below an illustrated terminal monitor" />
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/room.webp">
+  <img src="docs/media/tour.webp" width="800" alt="Scrolling through the room: the computer boots, cassettes go into the deck, VHS tapes list the skills, and evening falls">
 </picture>
 
-# RetroFolio
+[Live example](https://www.oguzgur.com) · [Quick start](#quick-start) · [Make it yours](#make-it-yours) · [Changelog](#changelog)
 
-A portfolio template with an interactive CRT desktop and a separate mobile layout.
-
-[![Next.js](https://img.shields.io/badge/Next.js_15-111811?style=for-the-badge&logo=nextdotjs)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Three.js](https://img.shields.io/badge/Three.js-111811?style=for-the-badge&logo=threedotjs)](https://threejs.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_v4-274A30?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-
-[![Version](https://img.shields.io/badge/version-1.1.1-274a30?style=flat-square)](#changelog)
-[![License: MIT](https://img.shields.io/badge/License-MIT-274a30?style=flat-square)](LICENSE)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/OguzGurv2/RetroFolio)
 
 </div>
 
----
+## What you get
 
-## What's New? · Live demo links
+- **One continuous scene.** Scrolling moves the camera and the time of day, from morning sun to evening lamp light.
+- **A computer that works.** Your content is drawn on its screen, with windows to drag and links to click.
+- **Projects on cassettes, skills on VHS tapes.** Labels are printed from your text.
+- **Things to touch.** The desk lamp, the lava lamp and a boombox with four lo-fi tracks.
+- **Phones too.** The same room, with its own camera path.
+- **Readable without 3D.** All content is also plain HTML, for search engines, screen readers, old browsers and visitors who prefer less motion.
+- **Any number of languages.** English is on, Turkish is included as an example.
+- **No database, no CMS, no keys.** You edit three files.
 
-Project entries can link to a live demo on both desktop and mobile. Set `liveDemoLink` on a section in `portfolio.ts`. Version 1.1.0 introduced locale switching. The language toggle appears when at least two locales are configured. [Changelog](#changelog)
-
-## Table of Contents
-
-- [Demo](#demo)
-  - [Browser walkthrough](#browser-walkthrough)
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Getting Started](#getting-started)
-- [Making It Your Own](#making-it-your-own)
-- [Versioning](#versioning)
-- [Deploying to Vercel](#deploying-to-vercel)
-- [Project Structure](#project-structure)
-- [Architecture Notes](#architecture-notes)
-- [Customising the Theme](#customising-the-theme)
-- [Changelog](#changelog)
-- [Roadmap](#roadmap)
-- [License](#license)
-
----
-
-## Demo
-
-[Explore the original portfolio](https://www.oguzgur.com/) · [Run the template locally](#getting-started)
-
-<table>
-  <tr>
-    <td align="center"><b>Desktop</b></td>
-    <td align="center"><b>Mobile</b></td>
-  </tr>
-  <tr>
-    <td valign="top">
-      <picture>
-        <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/desktop.png" />
-        <img src="public/web.gif" width="720" alt="RetroFolio desktop moving and closing its About window" />
-      </picture>
-    </td>
-    <td valign="top">
-      <picture>
-        <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/mobile.png" />
-        <img src="public/mobile.gif" width="232" alt="Mobile RetroFolio opening About from the home screen" />
-      </picture>
-    </td>
-  </tr>
-</table>
-
-### Browser walkthrough
-
-1. On desktop, scroll down to start the intro. The boot and login sequence follows automatically.
-2. Drag the **ABOUT.exe** title bar to move the window. Close it with **×**, then click **ABOUT.exe** in the taskbar to reopen it.
-3. On a phone, wait for the splash screen to finish. Open **About** from the home grid or bottom navigation and select **Home** to return.
-
-The captures show the template running locally. Visit `/d` or `/m` directly to try either layout.
-
----
-
-## Features
-
-| Feature | Description |
+| On the screen | On the shelf |
 | --- | --- |
-| **CRT desktop** | Draggable windows, a taskbar, a 125-frame intro and a simulated login. A custom WebGL shader adds scanlines, barrel distortion, chromatic aberration and vignette. |
-| **Mobile navigation** | A separate interface with a splash screen, a clock, a home grid and a persistent bottom bar. |
-| **Adaptive routing** | Middleware serves the desktop or mobile route based on the request’s user agent. |
-| **Browser persistence** | Window positions and locale survive reloads. A recently completed boot can be skipped for 10 minutes. |
-| **Portfolio configuration** | Edit identity and metadata in `owner.ts` and section content, links and locales in `portfolio.ts`. |
-| **Install and share** | Browser and home-screen icons, a generated manifest, social metadata, and a crawlable HTML summary for canvas content. |
-| **Optional analytics** | Google Analytics 4, Vercel Analytics and Vercel Speed Insights. |
+| ![A project on the computer's screen](docs/media/project.webp) | ![Skills printed on VHS tapes](docs/media/shelf.webp) |
+| **In the evening** | **Up close** |
+| ![The room in the evening](docs/media/evening.webp) | ![The computer's desktop](docs/media/computer.webp) |
 
-## Tech Stack
+<div align="center"><img src="docs/media/phone.webp" width="620" alt="The room, a project and the skills on a phone"></div>
 
-| Layer | Technology |
-| --- | --- |
-| Application | Next.js 15, React 19, TypeScript |
-| Desktop rendering | Canvas 2D, Three.js, GLSL |
-| Styling | Tailwind CSS v4, Bootstrap Icons, VT323 |
-| Deployment | Vercel or a Node.js environment |
+## Quick start
 
-## Getting Started
-
-Use Node.js 20 or later and pnpm 10.
+You need [Node.js](https://nodejs.org) 20 or newer and [pnpm](https://pnpm.io) 10.
 
 ```bash
-git clone https://github.com/OguzGurv2/RetroFolio.git
-cd RetroFolio
-pnpm install --frozen-lockfile
+git clone https://github.com/OguzGurv2/RetroFolio.git my-portfolio
+cd my-portfolio
+pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Go directly to `/d` for desktop or `/m` for mobile.
+Open http://localhost:3000.
 
-```bash
-pnpm build
-pnpm start
-```
+## Make it yours
 
-## Making It Your Own
+Everything you need to change is in [`src/app/_config`](src/app/_config). Each field has a comment.
 
-### Step 1 — Set up the owner profile
-
-Edit [owner.ts](src/app/_config/owner.ts) with your name, role, bio, site URL, language, SEO copy and contact links. `osName` defaults to your initials plus `-OS`. `loginUsername` is the cosmetic account name typed in the boot sequence. Leave `gaId` empty to keep Google Analytics off.
-
-### Step 2 — Replace the artwork
-
-| Surface | Files |
+| File | What it holds |
 | --- | --- |
-| Full brand artwork | [`public/retrofolio-logo.svg`](public/retrofolio-logo.svg) |
-| Browser tabs | `public/favicon/favicon.svg`, the 16×16 and 32×32 PNGs, and both ICO files in `public/favicon/` and `src/app/` |
-| iOS and Android | `public/favicon/apple-touch-icon.png` and the 192×192 and 512×512 PNGs referenced by the manifest |
-| Social previews | [`public/social-preview.png`](public/social-preview.png) at 1200×630. Set `socialImage` in `owner.ts` if you use another path. |
-| Desktop intro | 125 WebP files in `public/render/`, named `Sequence5_000.webp` through `Sequence5_124.webp`. |
+| [`owner.ts`](src/app/_config/owner.ts) | Name, job title, links, site address, search and link preview texts, analytics ID |
+| [`portfolio.ts`](src/app/_config/portfolio.ts) | Introduction, about, projects, skills, languages |
+| [`room.ts`](src/app/_config/room.ts) | Lettering on the computer, tape colours, poster, music |
 
-If your intro uses a different filename pattern or frame count, edit the constants in [IntroSequence.tsx](src/app/%28desktop%29/_components/IntroSequence.tsx). The README cover and demo stills live in `docs/media/`.
+Then replace these images:
 
-### Step 3 — Add projects and sections
+| File | Size | Used for |
+| --- | --- | --- |
+| `public/room/poster.webp` | about 1000 × 1300 | The framed print on the wall |
+| `public/social-preview.jpg` | 1200 × 630 | Link previews |
+| `public/icons/*`, `src/app/favicon.ico` | same as now | Browser tab and home screen |
 
-Edit the existing `about` window and the project entries in [portfolio.ts](src/app/_config/portfolio.ts). The [section library](src/app/_config/sections-library.ts) includes Projects, Skills, Contact, Experience, and Education. Add each window to `WINDOWS` and its item to `MOBILE_NAV_ITEMS` if it should appear in the mobile bar. Use a Bootstrap Icons class such as `bi-folder-fill` or an image URL under `public/`.
+### Projects
 
 ```ts
 {
-  subtitle: "My project",
-  subtitleLink: "https://github.com/you/project",
-  body: ["What I built and what it does.", "TypeScript · React"],
-  liveDemoLink: "https://your-demo.example",
+  name: "My Shop",
+  year: "2026",
+  text: "What it is, who it is for and what makes it interesting.",
+  stack: "Next.js · Stripe",
+  code: "https://github.com/me/shop",
+  demo: "https://shop.example.com",
+  cover: "/covers/shop.png",
 }
 ```
 
-To enable Turkish, fill in `WINDOWS_TR` and `MOBILE_NAV_TR`, then set `AVAILABLE_LOCALES` to `["en", "tr"]`. The toggle appears automatically.
+- The first four projects get a cassette. With one, two or three the story gets shorter. Any beyond four appear in the text view.
+- `cover` is an image in `/public`, or one of the built-in moving ones: `computer`, `pipeline`, `house`, `timer`.
+- One to seven skills get a labelled tape. The rest of the stack stays blank.
 
-## Versioning
+### Languages
 
-Set `version` in `owner.ts` for a manual version. Leaving it empty enables commit-count versioning in a configured deployment. Set `PORTFOLIO_REPO_OWNER`, `PORTFOLIO_REPO_NAME` and `PORTFOLIO_BASE_SHA`, and provide a repository-read token as `GITHUB_KEY`, `GITHUB_TOKEN` or `GH_TOKEN`. Vercel supplies `VERCEL_GIT_COMMIT_SHA`. For example, 42 commits since the base produce `v0.4.2`.
+The first entry of `PORTFOLIO` in `portfolio.ts` is the default. To switch Turkish on, write `{ en, tr }`. A language button appears by itself.
 
-## Deploying to Vercel
+For another language, copy the `en` block in [`_i18n/ui.ts`](src/app/_i18n/ui.ts), translate it, and add a matching block to `portfolio.ts`. The pixel font covers Latin letters only.
 
-1. Push your customised fork to GitHub.
-2. Import the repository into Vercel and keep the detected Next.js preset.
-3. Add the versioning variables if you use commit-count versioning, then deploy.
+### Music
 
-The preset is also declared in [vercel.json](vercel.json).
+Put your files in `public/music` and list them in `room.ts`. An empty list leaves the boombox silent. Nothing plays until a visitor clicks it. Only use music you are allowed to publish.
 
-## Project Structure
+### The room itself
 
-```text
-src/
-├── middleware.ts           Routes requests by user agent
-└── app/
-    ├── _config/            Owner profile, portfolio content, and section templates
-    ├── _i18n/              Locale switching and persistence
-    ├── (desktop)/          Intro, boot sequence, window drawing, and CRT shader
-    ├── (mobile)/           Splash screen, home grid, and section navigation
-    ├── d/ and m/           Desktop and mobile entry points
-    ├── layout.tsx          Metadata, icons, and crawlable portfolio HTML
-    └── manifest.ts         Home-screen metadata and icon URLs
-public/                     Brand assets, demo captures, fonts, and WebP intro frames
-docs/media/                 README cover and reduced-motion stills
+The models and the baked light come from scripts in [`tools/room`](tools/room). Rebuilding them takes Blender's Python module and about an hour. You do not need this to change any text or picture.
+
+## Publish
+
+Use the Vercel button above, or import your repository on [vercel.com](https://vercel.com/new). No settings are needed. Set `siteUrl` in `owner.ts` to your real address first.
+
+Any other host that runs Next.js works with `pnpm build` and `pnpm start`. Vercel Analytics and Speed Insights load only on Vercel. Google Analytics loads only if you fill in `gaId`; check whether you then need a cookie notice.
+
+## How it works
+
+```
+src/app
+├── _config/       your content
+├── _i18n/         interface texts
+├── _components/   the page: menu bar, windows, text view, radio
+└── _room/         the 3D room
+    ├── open.ts    page side: starts the worker, forwards scroll and pointer
+    ├── worker.ts  engine side
+    ├── index.ts   scene, lights, interaction, drawing
+    ├── story.ts   camera path for every scroll position
+    ├── os.ts      the computer's screen
+    └── art.ts     labels, poster, clock, lettering
 ```
 
-## Architecture Notes
-
-### Desktop rendering
-
-~~~mermaid
-flowchart LR
-    A[Window state and pointer events] --> B[Offscreen Canvas 2D]
-    B --> C[Three.js CanvasTexture]
-    C --> D[GLSL CRT shader]
-    D --> E[Visible WebGL canvas]
-~~~
-
-The desktop draws windows on a 2D canvas and uploads it as a texture. A separate WebGL canvas applies the CRT shader. `layout.tsx` also exposes portfolio content as HTML for crawlers.
-
-### Routing and persistence
-
-Middleware rewrites `/` to `/m` for phone user agents and to `/d` for desktop browsers and iPads. The URL stays `/`. The desktop stores positions and focus order under a key derived from `OWNER.osName` and uses a 10-minute boot timestamp. Locale preference is stored separately under `og-locale`.
-
-## Customising the Theme
-
-Edit the desktop colour tokens in [`crt.ts`](src/app/%28desktop%29/_constants/crt.ts) and the mobile colours and keyframes in [`globals.css`](src/app/globals.css). The README cover and demos use still images when reduced motion is enabled.
+- Built with Next.js, React, Three.js and postprocessing.
+- The room renders in a Web Worker, so the page stays responsive. Browsers without support for that render it on the page.
+- Picture quality lowers itself on slower graphics cards.
+- Without WebGL 2, or with reduced motion switched on, visitors get the text view.
 
 ## Changelog
 
-<details>
-<summary><strong>v1.1.1</strong> · Live demo links · 19 June 2026</summary>
+**v2.0.0**: a new site. The CRT desktop became a full 3D room, content moved to three config files, and Tailwind CSS was removed.
 
-- Added the optional `liveDemoLink` field for project sections.
-- Desktop and mobile render a link underneath the project description.
+Version 2 shares no files with version 1. To move, start from a fresh copy and carry your texts into `src/app/_config`. Version 1 stays available under the tag [`v1.1.1`](https://github.com/OguzGurv2/RetroFolio/tree/v1.1.1).
+
+<details>
+<summary>Version 1</summary>
+
+- **v1.1.1** (19 June 2026): live demo links for projects.
+- **v1.1.0** (18 June 2026): more than one language.
+- **v1.0.0**: CRT desktop, scroll intro, simulated login, mobile layout.
 
 </details>
 
-<details>
-<summary><strong>v1.1.0</strong> · Multi-language support · 18 June 2026</summary>
+## Licence
 
-- Added a shared locale provider, browser persistence and an automatic language toggle for multi-locale profiles.
-- Locale changes update the desktop windows, mobile navigation, intro hints and login text.
+Code, models, pictures and scripts: [MIT](LICENSE). Use it for your own site, keep the licence file. A link back is welcome, not required.
 
-</details>
-
-<details>
-<summary><strong>v1.0.0</strong> · Initial release</summary>
-
-- Shipped the CRT desktop, scroll-driven intro, simulated login and mobile layout.
-- Added the configuration files, metadata and versioning support.
-
-</details>
-
-## Roadmap
-
-- **v1.x** Improve desktop window animations.
-- **v2.0** Add a second desktop skin inspired by 1990s operating systems, with an in-browser upgrade, era-specific icons and boot sequence, and a saved era preference.
-
-## License
-
-RetroFolio is available under the MIT License. [Read the license](LICENSE)
+- Font: [VT323](https://fonts.google.com/specimen/VT323), [SIL Open Font License 1.1](public/fonts/OFL.txt)
+- Music: [HoliznaCC0](https://freemusicarchive.org/music/holiznacc0/), CC0 1.0

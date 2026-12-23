@@ -1,26 +1,9 @@
 import type { MetadataRoute } from "next";
-import { OWNER } from "./_config/owner";
+import { OWNER } from "@/_config/owner";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: `${OWNER.displayName}'s Portfolio`,
-    short_name: OWNER.osName,
-    description: OWNER.seoDescription,
-    start_url: "/",
-    display: "standalone",
-    background_color: "#0c0c0c",
-    theme_color: "#0c0c0c",
-    icons: [
-      {
-        src: "/favicon/android-chrome-192x192.png",
-        sizes: "192x192",
-        type: "image/png",
-      },
-      {
-        src: "/favicon/android-chrome-512x512.png",
-        sizes: "512x512",
-        type: "image/png",
-      },
-    ],
+    name: OWNER.seoTitle, short_name: OWNER.name, start_url: "/", display: "standalone", theme_color: "#07120d", background_color: "#020a06",
+    icons: [192, 512].map((s) => ({ src: `/icons/icon-${s}.png`, sizes: `${s}x${s}`, type: "image/png" })),
   };
 }

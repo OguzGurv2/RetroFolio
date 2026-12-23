@@ -1,161 +1,52 @@
-import type { Metadata } from "next";
-import { VT323 } from "next/font/google";
+import type { Metadata, Viewport } from "next";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import "./cursors.css";
 import "./globals.css";
-import CreditBar from "./_components/CreditBar";
-import LangToggle from "./_components/LangToggle";
+import { OWNER } from "@/_config/owner";
+import { LOCALES } from "@/_config/portfolio";
 import { LocaleProvider } from "./_i18n/LocaleContext";
-import { WINDOWS, AVAILABLE_LOCALES } from "./_config/portfolio";
-import { OWNER } from "./_config/owner";
+import { STORAGE_KEY } from "./_i18n/ui";
 
-const vt323 = VT323({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-body",
-  display: "swap",
-});
+const { siteUrl, seoTitle: title, seoDescription: description, socialImage } = OWNER;
 
-// ─── Person schema (JSON-LD) ──────────────────────────────────────────────────
-// Tells Google this website belongs to a specific real person, which is the
-// most important signal for ranking on personal-name searches.
-const personSchema = {
-  "@context": "https://schema.org",
-  "@type": "Person",
-  name: OWNER.name,
-  alternateName: OWNER.displayName,
-  url: OWNER.siteUrl,
-  jobTitle: OWNER.jobTitle,
-  sameAs: [
-    OWNER.github,
-    OWNER.linkedin,
-  ],
-};
+/** Tells search engines whose site this is. */
+const personSchema = { "@context": "https://schema.org", "@type": "Person", name: OWNER.name, jobTitle: OWNER.jobTitle, url: siteUrl, email: OWNER.email && `mailto:${OWNER.email}`, sameAs: [OWNER.github, OWNER.linkedin].filter(Boolean) };
+
+/**
+ * Runs before first paint, so nobody sees the layout change its mind.
+ * Without JavaScript the attribute is never set and the CSS falls back to the plain text page.
+ * Whether WebGL really works shows when the room opens (createRoom throws, the page turns to text): trying it here held the first paint for half a second.
+ * On desktop the room files start loading here too, long before the code that asks for them has arrived. Phones get the text first.
+ */
+const pickMode = `(function(){var d=document.documentElement,gl=!!window.WebGL2RenderingContext;
+if(gl)d.dataset.gl="1";var calm=matchMedia("(prefers-reduced-motion: reduce)").matches;var touch=matchMedia("(pointer: coarse), (max-width: 820px)").matches;
+d.dataset.mode=!gl||calm?"text":"room";d.dataset.at="start";try{var l=localStorage.getItem("${STORAGE_KEY}");if(${JSON.stringify(LOCALES)}.indexOf(l)>=0)d.lang=l}catch(e){}
+if(!touch&&d.dataset.mode==="room")["room.glb","lm.json","lm_W.webp","lm_R.webp","lm_P.webp","wood.webp","poster.webp"].forEach(function(f){fetch("/room/"+f,{priority:"low"}).then(function(r){return r.blob()}).catch(function(){})})})()`;
 
 export const metadata: Metadata = {
-  // Both spellings in the title help Google associate them with one entity.
-  title: OWNER.seoTitle,
-  description: OWNER.seoDescription,
-  metadataBase: new URL(OWNER.siteUrl),
-  // Open Graph — controls how the link looks when shared on Slack, Discord, etc.
-  openGraph: {
-    type: "website",
-    url: OWNER.siteUrl,
-    title: OWNER.seoTitle,
-    description: OWNER.seoDescription,
-    siteName: `${OWNER.displayName}'s Portfolio`,
-    images: OWNER.socialImage
-      ? [{ url: `${OWNER.siteUrl}${OWNER.socialImage}`, width: 1200, height: 630 }]
-      : undefined,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: OWNER.seoTitle,
-    description: OWNER.seoDescription,
-    images: OWNER.socialImage ? [`${OWNER.siteUrl}${OWNER.socialImage}`] : undefined,
-  },
-  icons: {
-    icon: [
-      { url: "/favicon/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-      { url: "/favicon/favicon-32x32.png", sizes: "32x32", type: "image/png" },
-      { url: "/favicon/favicon.svg", sizes: "any", type: "image/svg+xml" },
-    ],
-    apple: { url: "/favicon/apple-touch-icon.png" },
-    other: [
-      { rel: "android-chrome-192", url: "/favicon/android-chrome-192x192.png" },
-      { rel: "android-chrome-512", url: "/favicon/android-chrome-512x512.png" },
-    ],
-  },
-  // manifest is served dynamically from src/app/manifest.ts — no static file needed
+  title, description, metadataBase: new URL(siteUrl), alternates: { canonical: "/" },
+  openGraph: { type: "website", url: siteUrl, title, description, siteName: title, images: [{ url: socialImage, width: 1200, height: 630 }] },
+  twitter: { card: "summary_large_image", title, description, images: [socialImage] },
+  icons: { icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }, { url: "/icons/icon-32.png", sizes: "32x32", type: "image/png" }], apple: "/icons/apple-touch-icon.png" },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#07120d" };
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang={OWNER.lang}>
+    <html lang={LOCALES[0]} suppressHydrationWarning>
       <head>
-        {/* Person schema — signals to Google that this site belongs to a specific person */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(personSchema) }}
-        />
+        <script dangerouslySetInnerHTML={{ __html: pickMode }} />
+        <link rel="preload" href="/fonts/vt323-latin-400-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/vt323-latin-ext-400-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personSchema).replace(/</g, "\\u003c") }} />
       </head>
-      <body className={vt323.variable}>
-        <LocaleProvider>
-          {children}
-
-          <CreditBar />
-          <LangToggle availableLocales={AVAILABLE_LOCALES} />
-
-        {/*
-          Visually hidden semantic content for search engine crawlers.
-          The desktop experience renders entirely on a <canvas>, which Google
-          cannot read. This section exposes the same content as crawlable HTML
-          so the portfolio work and contact info get indexed.
-        */}
-        <footer
-          aria-hidden="true"
-          style={{
-            position: "absolute",
-            width: "1px",
-            height: "1px",
-            padding: 0,
-            margin: "-1px",
-            overflow: "hidden",
-            clip: "rect(0,0,0,0)",
-            whiteSpace: "nowrap",
-            border: 0,
-          }}
-        >
-          <h1>{OWNER.displayName}</h1>
-          <p>{OWNER.bio}</p>
-          {WINDOWS.map((win) => (
-            <section key={win.id}>
-              <h2>{win.title}</h2>
-              {win.sections.map((sec) => (
-                <div key={sec.subtitle}>
-                  {sec.subtitleLink ? (
-                    <h3>
-                      <a href={sec.subtitleLink} rel="noopener noreferrer">
-                        {sec.subtitle}
-                      </a>
-                    </h3>
-                  ) : (
-                    <h3>{sec.subtitle}</h3>
-                  )}
-                  {sec.body.map((line, i) => {
-                    const link = sec.bodyLinks?.find((bl) => bl.lineIndex === i);
-                    return link ? (
-                      <p key={i}>
-                        <a href={link.url} rel="noopener noreferrer">{line}</a>
-                      </p>
-                    ) : (
-                      <p key={i}>{line}</p>
-                    );
-                  })}
-                </div>
-              ))}
-            </section>
-          ))}
-          <p>
-            Contact: <a href={`mailto:${OWNER.email}`}>{OWNER.email}</a>
-            {" | "}
-            <a href={OWNER.linkedin}>LinkedIn</a>
-            {" | "}
-            <a href={OWNER.github}>GitHub</a>
-          </p>
-        </footer>
-        {/* Tracks page views, visitors, referrers, countries, browsers, devices */}
-        <Analytics />
-        {/* Tracks Core Web Vitals: LCP, CLS, FCP, TTFB, INP */}
-        <SpeedInsights />
-        {/* Google Analytics — loads after all resources so it never affects LCP/FCP */}
-        {OWNER.gaId ? <GoogleAnalytics gaId={OWNER.gaId} /> : null}
-        </LocaleProvider>
+      <body>
+        <LocaleProvider>{children}</LocaleProvider>
+        {process.env.VERCEL && <><Analytics /><SpeedInsights /></>}
+        {OWNER.gaId && <GoogleAnalytics gaId={OWNER.gaId} />}
       </body>
     </html>
   );
