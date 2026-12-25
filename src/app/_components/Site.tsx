@@ -194,7 +194,9 @@ export default function Site() {
   }, [mode === "text", go, storyAt, pressRadio]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!isSecureContext || typeof DeviceOrientationEvent === "undefined" || !matchMedia("(pointer: coarse)").matches) return;
-    setGyro("requestPermission" in DeviceOrientationEvent ? "ask" : "on");
+    if (!("requestPermission" in DeviceOrientationEvent)) { setGyro("on"); return; }
+    // iPhones only ask after a tap. A visitor who agreed before is not asked again, and needs no button.
+    setGyro("ask"); (DeviceOrientationEvent as unknown as { requestPermission(): Promise<string> }).requestPermission().then((a) => { if (a === "granted") setGyro("on"); }, () => {});
   }, []);
   const askGyro = () => { (DeviceOrientationEvent as unknown as { requestPermission(): Promise<string> }).requestPermission().then((a) => setGyro(a === "granted" ? "on" : "none"), () => setGyro("none")); };
   useEffect(() => {
@@ -203,7 +205,7 @@ export default function Site() {
     const on = (e: DeviceOrientationEvent) => {
       if (e.alpha === null || e.beta === null || e.gamma === null) return; const a = e.alpha * rad, b = e.beta * rad, g = e.gamma * rad;
       const x = -Math.cos(a) * Math.sin(g) - Math.sin(a) * Math.sin(b) * Math.cos(g), y = -Math.sin(a) * Math.sin(g) + Math.cos(a) * Math.sin(b) * Math.cos(g); if (Math.hypot(x, y) < 0.2) { last = null; return; } // lying flat: no direction
-      const now = Math.atan2(x, y); if (last !== null) { const d = Math.atan2(Math.sin(now - last), Math.cos(now - last)); if (Math.abs(d) < 0.5) room.current?.turn(d * 1.4); } last = now;
+      const now = Math.atan2(x, y); if (last !== null) { const d = Math.atan2(Math.sin(now - last), Math.cos(now - last)); if (Math.abs(d) < 0.5) room.current?.turn(d * 0.7); } last = now;
     };
     addEventListener("deviceorientation", on); return () => removeEventListener("deviceorientation", on);
   }, [gyro, active, mode]);

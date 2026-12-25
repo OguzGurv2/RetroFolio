@@ -127,6 +127,8 @@ src/app
 
 ## Changelog
 
+**v2.0.2**: turning the phone moves the view more slowly and less far, visitors who already allowed it are not asked again, and a tap stirs the lava lamp.
+
 **v2.0.1**: better on phones. Larger text on the computer, one swipe per stop, the cassettes seen from above, a look around by turning the phone, and no more black flashes when the browser's bars slide.
 
 **v2.0.0**: a new site. The CRT desktop became a full 3D room, content moved to three config files, and Tailwind CSS was removed.

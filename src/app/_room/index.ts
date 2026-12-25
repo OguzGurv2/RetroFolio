@@ -183,11 +183,14 @@ export async function createRoom(canvas: HTMLCanvasElement | OffscreenCanvas, o:
   const steamTint = { value: new THREE.Color(1, 1, 1) }, steamDensity = { value: 1 }; const steamMats: THREE.ShaderMaterial[] = []; [0, 1].forEach((i) => { const g = new THREE.PlaneGeometry(0.12, 0.15); g.translate(0, 0.075, 0); const m = new THREE.ShaderMaterial({ vertexShader: SH.STEAM_VERT, fragmentShader: SH.STEAM_FRAG, uniforms: { uTime: light.uTime, uSeed: { value: 1.7 + i * 4.1 }, uTint: steamTint, uDense: steamDensity }, transparent: true, depthWrite: false }); const q = new THREE.Mesh(g, m); q.position.copy(B(0.36 + (i ? 0.012 : -0.008), -0.06 + i * 0.01, 0.079)); q.renderOrder = 8 + i; q.frustumCulled = false; scene.add(q); steamMats.push(m); });
   const lava = N.ll_glass as THREE.Mesh; lava.updateWorldMatrix(true, false); const lb = new THREE.Box3().setFromObject(lava); const lavaU = { uTime: light.uTime, uGlow: { value: 0.4 }, uWax: { value: Array.from({ length: 7 }, () => new THREE.Vector3()) }, uY0: { value: lb.min.y }, uY1: { value: lb.max.y }, uRight: { value: new THREE.Vector3(1, 0, 0) }, uC: { value: new THREE.Vector2((lb.min.x + lb.max.x) / 2, (lb.min.z + lb.max.z) / 2) } }; lava.material = new THREE.ShaderMaterial({ vertexShader: SH.LAVA_VERT, fragmentShader: SH.LAVA_FRAG, uniforms: lavaU }); lava.castShadow = false;
   // The wax: seven soft blobs, each on a slow path of its own and tied to it by a spring. They lean towards the pointer, and one can be grabbed and pulled.
-  const waxH = (lb.max.y - lb.min.y) / 0.036, wax = Array.from({ length: 7 }, (_, k) => ({ x: 0, y: 0, vx: 0, vy: 0, r: 0.2 + 0.17 * ((k * 0.733) % 1), big: 0, on: false })); let held = -1; const waxAt = new THREE.Vector2(), waxPlane = new THREE.Plane(), waxV = new THREE.Vector3(); let waxNear = false;
+  const waxH = (lb.max.y - lb.min.y) / 0.036, wax = Array.from({ length: 7 }, (_, k) => ({ x: 0, y: 0, vx: 0, vy: 0, r: 0.2 + 0.17 * ((k * 0.733) % 1), big: 0, on: false })); let held = -1; const waxAt = new THREE.Vector2(), waxPlane = new THREE.Plane(), waxV = new THREE.Vector3(); let waxNear = false, boil = 0;
+  /** A tap on touch screens, where a blob is too small to hold: they all fly from the finger and bubble for a few seconds. */
+  const stir = () => { boil = Math.min(1.5, boil + 1); idle = 0; wax.forEach((b, k) => { const dx = b.x - waxAt.x, dy = b.y - waxAt.y, q = Math.max(0.35, Math.hypot(dx, dy)), f = 3.6 / (0.5 + q * 0.6); b.vx += (dx / q) * f + 2.2 * Math.sin(k * 2.1 + waxAt.y * 5); b.vy += (dy / q) * f + 2.4 + 1.3 * Math.sin(k * 1.7); }); };
   const stepWax = (t: number, dt: number) => wax.forEach((b, k) => {
-    const gx = 0.36 * Math.sin(k * 2.4 + t * 0.11), gy = waxH * (0.5 - 0.52 * Math.cos(6.283 * (t * (0.05 + 0.021 * ((k * 0.618) % 1)) + k * 0.377))); if (!b.on) { b.on = true; b.x = gx; b.y = gy; }
-    const mine = held === k, dx = waxAt.x - b.x, dy = waxAt.y - b.y, pull = mine ? 110 : waxNear && held < 0 ? 16 * Math.max(0, 1 - Math.hypot(dx, dy) / 1.3) : 0, k0 = mine ? 0 : 6, c = mine ? 15 : 2.4;
-    b.vx += (k0 * (gx - b.x) + pull * dx - c * b.vx) * dt; b.vy += (k0 * (gy - b.y) + pull * dy - c * b.vy) * dt; b.x = clamp(b.x + b.vx * dt, -0.7, 0.7); b.y = clamp(b.y + b.vy * dt, -0.2, waxH + 0.2); b.big += ((mine ? 1 : 0) - b.big) * Math.min(1, dt * 7);
+    if (!k) boil = Math.max(0, boil - dt / 4); const hot = Math.min(1, boil);
+    const gx = mix(0.36 * Math.sin(k * 2.4 + t * 0.11), 0.5 * Math.sin(t * 2.9 + k * 2.4), hot), gy = waxH * mix(0.5 - 0.52 * Math.cos(6.283 * (t * (0.05 + 0.021 * ((k * 0.618) % 1)) + k * 0.377)), 0.5 + 0.4 * Math.sin(t * 1.9 + k * 0.9), hot); if (!b.on) { b.on = true; b.x = gx; b.y = gy; }
+    const mine = held === k, dx = waxAt.x - b.x, dy = waxAt.y - b.y, pull = mine ? 110 : waxNear && held < 0 ? 16 * Math.max(0, 1 - Math.hypot(dx, dy) / 1.3) : 0, k0 = mine ? 0 : 6 + 12 * hot, c = mine ? 15 : 2.4;
+    b.vx += (k0 * (gx - b.x) + pull * dx - c * b.vx) * dt; b.vy += (k0 * (gy - b.y) + pull * dy - c * b.vy) * dt; b.x = clamp(b.x + b.vx * dt, -0.7, 0.7); b.y = clamp(b.y + b.vy * dt, -0.2, waxH + 0.2); b.big += ((mine ? 1 : 0.6 * hot) - b.big) * Math.min(1, dt * 7);
     lavaU.uWax.value[k].set(b.x, b.y, b.r + b.big * 0.1);
   });
   const nd = low ? 60 : 150, dp = new Float32Array(nd * 3), ds = new Float32Array(nd); for (let i = 0; i < nd; i++) { const v = B(-1.2 + 2.6 * Math.random(), -1.6 + 1.8 * Math.random(), 0.15 + 1.1 * Math.random()); dp.set([v.x, v.y, v.z], i * 3); ds[i] = Math.random(); }
@@ -281,14 +284,14 @@ export async function createRoom(canvas: HTMLCanvasElement | OffscreenCanvas, o:
     if (view === "deck" && acts.chosen >= 0 && acts.playing === acts.chosen && acts.since > 0.8) setExplore("screen"); // the tape is in: go and read it
     // light mix
     lampT += (lampOn - lampT) * Math.min(1, dt * 9); const d = m.dusk; light.uSky.value.copy(DAY).lerp(EVE, d).multiplyScalar(mix(0.88, 0.40, d)); light.uLamp.value.copy(LAMP).multiplyScalar(mix(2.1, 2.0, d) * lampT); bulbMat.color.setRGB(4.6, 3.3, 1.9).multiplyScalar(0.12 + 0.88 * lampT);
-    const pw = smooth(acts.power, 0.3, 0.75), fl = 1 + 0.03 * Math.sin(time * 11) * Math.sin(time * 7.3); light.uCrt.value.copy(CRT).multiplyScalar(pw * mix(0.7, 1.4, d) * fl); light.uLava.value.setRGB(1, 0.32, 0.30).multiplyScalar(mix(0.002, 0.0125, d)); lavaU.uGlow.value = mix(0.25, 0.85, d); stepWax(time, Math.min(dt, 0.05)); winU.uDusk.value = d; crtU.uPower.value = acts.power; crtU.uGlitch.value = acts.glitch;
+    const pw = smooth(acts.power, 0.3, 0.75), fl = 1 + 0.03 * Math.sin(time * 11) * Math.sin(time * 7.3); light.uCrt.value.copy(CRT).multiplyScalar(pw * mix(0.7, 1.4, d) * fl); light.uLava.value.setRGB(1, 0.32, 0.30).multiplyScalar(mix(0.002, 0.0125, d)); lavaU.uGlow.value = mix(0.25, 0.85, d) * (1 + 0.35 * Math.min(1, boil)); stepWax(time, Math.min(dt, 0.05)); winU.uDusk.value = d; crtU.uPower.value = acts.power; crtU.uGlitch.value = acts.glitch;
     steamTint.value.copy(DAY).lerp(LAMP, d).multiplyScalar(mix(2.2, 0.55, d)); steamDensity.value = mix(1.1, 0.8, d); dustU.uSun.value = m.sun;
     // sun: sinks and swings, so the window patch climbs the wall. It stays in the scene at zero: removing a light would recompile every material mid-scroll.
     sun.intensity = 9.5 * m.sun; sun.color.setRGB(1, mix(0.30, 0.52, m.sun), mix(0.10, 0.20, m.sun)); const az = mix(1.75, 1.5, m.sun), el = mix(0.28, 0.62, m.sun); const dir = B(-3.0, az, -el).normalize(); sun.position.copy(B(0.2, -0.1, 0.45)).addScaledVector(dir, -5); sun.target.position.copy(B(0.2, -0.1, 0.45)); if (m.sun > 0.004 && Math.abs(m.sun - lastSun) > 0.006) { lastSun = m.sun; renderer.shadowMap.needsUpdate = true; }
     // camera: the story path, or wherever the visitor walked to
     const fov = path.sample(s, pos, tgt), ex = exploreT * exploreT * (3 - 2 * exploreT); if (view) { const q = poses[view]; if (exploreT < 0.02) { vp.copy(q.p); vt.copy(q.t); vf = q.fov; } else { walk = Math.min(1, walk + dt / 1.7); const k = walk * walk * (3 - 2 * walk); vp.lerpVectors(wp, q.p, k); vt.lerpVectors(wt, q.t, k); vf = mix(wf, q.fov, k); } } if (ex > 0) { pos.lerp(vp, ex); tgt.lerp(vt, ex); }
     const dist = pos.distanceTo(tgt); par.lerp(mouse, Math.min(1, dt * 3.2)); const calm = dist < reach() ? 0.10 : 0.45; cam.up.set(0, 1, 0); cam.position.copy(pos); cam.lookAt(tgt); cam.translateX(par.x * 0.05 * calm * Math.min(1.6, dist)); cam.translateY(par.y * 0.035 * calm * Math.min(1.6, dist) + (dist > reach() ? 0.0025 * Math.sin(time * 0.5) : 0)); cam.lookAt(tgt);
-    if (!atEnd() || view) gazeTo = 0; gaze += (gazeTo - gaze) * Math.min(1, dt * 9); if (Math.abs(gaze) > 1e-4) cam.rotateOnWorldAxis(UP, -gaze);
+    if (!atEnd() || view) gazeTo = 0; gaze += (gazeTo - gaze) * Math.min(1, dt * 5); if (Math.abs(gaze) > 1e-4) cam.rotateOnWorldAxis(UP, -gaze);
     // wide screens keep the framing; narrow ones widen the lens so the subject still fits
     let f = mix(fov, vf, ex); const off = SCREEN.center.distanceTo(tgt);
     if (portrait || flat) { // phones: the tube as large as it gets, across an upright screen or between the menu bar and the lower edge of a turned one
@@ -329,7 +332,7 @@ export async function createRoom(canvas: HTMLCanvasElement | OffscreenCanvas, o:
       const goal = view || exploreT > 0 ? target : acts.gate(s, target), w = 9; for (let i = 0; i < 2; i++) { const h = dt / 2; vel += (w * w * (goal - s) - 2 * w * vel) * h; if (!view) { const top = acts.pace(s, target); vel = clamp(vel, -top, top); } s += vel * h; } if (Math.abs(goal - s) < 0.0004 && Math.abs(vel) < 0.002) { s = goal; vel = 0; } s = clamp(s, 0, TOTAL);
     }
     const goal = view ? 1 : 0; if (exploreT !== goal) exploreT = clamp(exploreT + (Math.sign(goal - exploreT) * dt) / 1.1);
-    const still = before === s && exploreT === goal && !radio && !os.dragging && !acts.flying && held < 0; idle = still ? idle + dt : 0; if (idle > 2 && (frames++ & 1)) return; // half rate when nothing moves
+    const still = before === s && exploreT === goal && !radio && !os.dragging && !acts.flying && held < 0 && boil <= 0; idle = still ? idle + dt : 0; if (idle > 2 && (frames++ & 1)) return; // half rate when nothing moves
     update(clock.getElapsed(), dt); if (before !== s || exploreT !== goal) drift(); draw(dt);
     // still too slow for this machine: one step down, and only when it lasts
     if (warm < 30) warm++; else if (raw < 0.25) { acc = acc * 0.97 + raw * 0.03; if (acc > 0.029 && tier < TIERS.length - 1 && idle < 0.5) { tier++; warm = 0; acc = 0.016; refit(); } }
@@ -365,6 +368,7 @@ export async function createRoom(canvas: HTMLCanvasElement | OffscreenCanvas, o:
     if (onShelf()) { setThing(null); hotVhs = vhs.findIndex((v) => pick([v.m, v.l])); cursor(hotVhs >= 0 ? "pointer" : ""); return; }
     const t = thingAt(); setThing(t); cursor(t ? "pointer" : "");
   };
+  const lavaHit = around(/^ll_/, 0.05);
   /** The room moves under a resting pointer while the page scrolls: keep the lava lamp in step. */
   let rest: [number, number] | null = null; const drift = () => { if (!rest || rewind || held >= 0 || os.dragging) return; aim(...rest); if (waxNear || onLava()) look(...rest); };
   const move = (x: number, y: number, ui: boolean) => { mouse.set((x / W) * 2 - 1, 1 - (y / H) * 2); idle = 0; rest = ui ? null : [x, y]; if (paused || rewind) return; if (ui && !os.dragging && held < 0) { setThing(null); os.leave(); hotVhs = -1; waxNear = false; cursor(""); return; } look(x, y); };
@@ -372,10 +376,11 @@ export async function createRoom(canvas: HTMLCanvasElement | OffscreenCanvas, o:
   /** Puts a cassette in: stand at the deck, wait for it, then read it on the screen. */
   function insert(i: number) { os.show("projects"); if (acts.playing === i) { setExplore("screen"); return; } acts.chosen = i; setExplore("deck"); }
   let downAt: [number, number] | null = null;
-  const down = (x: number, y: number, ui: boolean) => { downAt = null; if (paused || rewind || ui) return; downAt = [x, y]; aim(x, y); if (view === "screen") { const p = screenAt(); if (p) act(os.down(...p)); } else if (onLava()) {
+  const down = (x: number, y: number, ui: boolean) => { downAt = null; if (paused || rewind || ui) return; downAt = [x, y]; aim(x, y); if (view === "screen") { const p = screenAt(); if (p) act(os.down(...p)); } else if (!low && onLava()) {
       aimWax(); let best = 9; wax.forEach((b, k) => { const q = Math.hypot(b.x - waxAt.x, b.y - waxAt.y) - b.r; if (q < best) { best = q; held = k; } }); cursor("grabbing"); } };
   const up = (x: number, y: number, done: boolean) => {
     if (!done) rest = null; if (held >= 0) { held = -1; downAt = null; if (done) look(x, y); return; } if (os.dragging) { os.up(); downAt = null; if (done) look(x, y); return; } if (!downAt || Math.hypot(x - downAt[0], y - downAt[1]) > 8) return; downAt = null; aim(x, y); if (view === "screen") return;
+    if (low && (!view || view === "shelf") && !onTube() && pick([lavaHit, shelfHit, pcHit])?.object === lavaHit) { aimWax(); stir(); return; }
     if (view === "tapes") { const i = tapeHits.indexOf(pick(tapeHits)?.object as (typeof tapeHits)[0]); if (i >= 0) insert(i); return; }
     if (onTube()) { const p = screenAt(); if (p) { act(os.down(...p)); os.up(); } return; } const t = thingAt(); if (!t) return; idle = 0;
     if (t === "lamp") lampOn = lampOn ? 0 : 1; else if (t === "radio") o.onRadio?.(); else if (t === "poster") o.onLink?.(POSTER.url!); else if (t === "shelf") setExplore("shelf"); else if (t === "screen") setExplore("screen"); else if (phone) setExplore("tapes"); else insert(Number(t.slice(5)));
@@ -411,7 +416,7 @@ export async function createRoom(canvas: HTMLCanvasElement | OffscreenCanvas, o:
     setSize(w, h, r) { if (w === cw && h === ch && r === ratio) return; cw = w; ch = h; ratio = r; if (running && !paused) refit(); else resize(); },
     setVisible(on) { visible = on; },
     pointer(type, x, y, ui) { if (type === "move") move(x, y, ui); else if (type === "down") down(x, y, ui); else up(x, y, type === "up"); },
-    turn(by) { if (!atEnd() || view || held >= 0 || paused || rewind) return; const k = portrait ? 1 : 0.4; gazeTo = clamp(gazeTo + by, LEFT * k, RIGHT * k); /* a wide picture already shows most of it */ idle = 0; },
+    turn(by) { if (!atEnd() || view || held >= 0 || paused || rewind) return; const k = portrait ? 0.65 : 0.3; gazeTo = clamp(gazeTo + by, LEFT * k, RIGHT * k); /* a wide picture already shows most of it */ idle = 0; },
     wheel(x, y, dy) { if (view !== "screen") return; aim(x, y); const p = screenAt(); if (p) os.wheel(...p, dy); },
     dispose() {
       if (disposed) return; disposed = true; running = false; cancelAnimationFrame(raf); canvas.removeEventListener("webglcontextlost", lost as EventListener); cursor("");
