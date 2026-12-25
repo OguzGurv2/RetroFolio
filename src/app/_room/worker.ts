@@ -1,7 +1,7 @@
 /** The engine in a thread of its own: building the room and drawing it never hold up the page. Spoken to by open.ts. */
 import { createRoom, type Engine, type RoomEvents, type RoomSetup } from ".";
 
-const EVENTS = ["onProgress", "onExplore", "onNav", "onLink", "onLost", "onRadio", "onCursor"] as const satisfies readonly (keyof RoomEvents)[];
+const EVENTS = ["onProgress", "onExplore", "onNav", "onLink", "onLost", "onRadio", "onCursor", "onPages"] as const satisfies readonly (keyof RoomEvents)[];
 let room: Engine | null = null;
 
 // The page's fonts do not exist here. Same files and ranges as in globals.css.

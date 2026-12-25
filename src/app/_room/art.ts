@@ -23,31 +23,15 @@ function grain(g: G, w: number, h: number, a: number, seed = 3) {
   const r = rng(seed); const n = (w * h) / 90;
   for (let i = 0; i < n; i++) { g.fillStyle = r() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a})`; g.fillRect(r() * w, r() * h, 1.6, 1.6); }
 }
-function squiggle(g: G, x: number, y: number, len: number, amp: number, n: number, rot: number, col: string, lw: number) {
-  g.save(); g.translate(x, y); g.rotate(rot); g.strokeStyle = col; g.lineWidth = lw; g.lineCap = g.lineJoin = "round"; g.beginPath();
-  for (let i = 0; i <= n * 12; i++) { const t = i / (n * 12); const px = (t - 0.5) * len, py = Math.sin(t * n * Math.PI * 2) * amp; if (i) g.lineTo(px, py); else g.moveTo(px, py); }
-  g.stroke(); g.restore();
-}
 function tri(g: G, x: number, y: number, r: number, rot: number, col: string, stroke?: number) {
   g.save(); g.translate(x, y); g.rotate(rot); g.beginPath(); for (let i = 0; i < 3; i++) g.lineTo(Math.cos((i * 2 * Math.PI) / 3) * r, Math.sin((i * 2 * Math.PI) / 3) * r); g.closePath();
   if (stroke) { g.strokeStyle = col; g.lineWidth = stroke; g.lineJoin = "round"; g.stroke(); } else { g.fillStyle = col; g.fill(); } g.restore();
 }
 
-/** Wallpaper border: one 40 x 9.5 cm repeat of nineties geometry. */
+/** Wallpaper border: a plain strip between two thin double lines. */
 export function border() {
-  const [c, g] = canvas(1280, 304);
-  g.fillStyle = "#f0e0c2"; g.fillRect(0, 0, 1280, 304);
-  for (const dx of [-1280, 0, 1280]) {
-    g.save(); g.translate(dx, 0);
-    squiggle(g, 170, 150, 230, 22, 3, -0.25, C.teal, 15); tri(g, 390, 170, 62, 0.4, C.coral);
-    g.fillStyle = C.mustard; g.beginPath(); g.arc(560, 120, 40, 0, 7); g.fill();
-    g.strokeStyle = C.navy; g.lineWidth = 9; g.beginPath(); g.arc(585, 142, 40, 0, 7); g.stroke();
-    squiggle(g, 790, 175, 210, 20, 3, 0.3, C.pink, 15); tri(g, 960, 120, 48, 1.3, C.navy, 9);
-    g.save(); g.translate(1120, 165); g.rotate(-0.5); g.fillStyle = C.teal; for (let i = 0; i < 4; i++) g.fillRect(-64, -42 + i * 24, 128, 11); g.restore();
-    g.fillStyle = C.coral; for (const [x, y] of [[300, 78], [480, 215], [680, 88], [880, 232], [1030, 218], [1225, 82], [60, 226]]) { g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); }
-    g.restore();
-  }
-  g.fillStyle = C.teal; g.fillRect(0, 10, 1280, 13); g.fillRect(0, 281, 1280, 13); g.fillStyle = C.mustard; g.fillRect(0, 28, 1280, 5); g.fillRect(0, 271, 1280, 5);
+  const [c, g] = canvas(16, 304); g.fillStyle = "#f0e0c2"; g.fillRect(0, 0, 16, 304);
+  g.fillStyle = C.teal; g.fillRect(0, 10, 16, 13); g.fillRect(0, 281, 16, 13); g.fillStyle = C.mustard; g.fillRect(0, 28, 16, 5); g.fillRect(0, 271, 16, 5);
   return tex(c, true);
 }
 
@@ -111,7 +95,7 @@ export function vhsLabel(font: string, n: number, title: string, items: string, 
     for (let f = max; f >= min; f -= 2) { const n = Math.floor(w / (f * 0.4)), ls = wrap(s, n); if (ls.length > lines || ls.length * f * 0.84 > y1 - y0 || ls.some((l) => l.length > n)) continue; g.font = `${f}px ${font}`; g.fillStyle = fill; ls.forEach((l, i) => g.fillText(l, x, (y0 + y1) / 2 + (i - (ls.length - 1) / 2) * f * 0.84)); return; }
   };
   g.fillStyle = "rgba(255,255,255,.82)"; g.font = `44px ${font}`; g.fillText(`E-180 · ${String(n).padStart(2, "0")}`, 30, 36);
-  fit(title, 30, 510, 112, 50, 2, 58, H - 8, "#ffffff"); fit(items, 612, W - 640, 122, 60, 3, 6, H - 2, "#120f0c");
+  fit(title, 30, 510, 112, 50, 2, 58, H - 8, "#ffffff"); fit(items, 606, W - 616, 144, 60, 3, 0, H, "#120f0c");
   return tex(c, false, 16);
 }
 /** Tiling noise: four octaves in R, a single fine one in G. */

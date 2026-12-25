@@ -7,11 +7,12 @@ import { POSTER, ROOM, TRACKS } from "@/_config/room";
 import * as art from "./art";
 import { light, roomMaterial, type Opts } from "./materials";
 import { Acts, type WinId } from "./acts";
-import { OS, OSH, OSW, type Action } from "./os";
+import { OS, OSH, OSW, phoneScreen, type Action } from "./os";
 import { B, CameraPath, POSES, SCREEN, START, TOTAL, clamp, mix, momentAt, ramp, smooth, type Moment } from "./story";
 import * as SH from "./shaders";
 
-export type View = "screen" | "deck" | "shelf";
+/** `tapes`: phones only, the cassettes on the desk from above. */
+export type View = "screen" | "deck" | "shelf" | "tapes";
 /** Things in the room that react to the pointer. */
 export type Thing = "lamp" | "radio" | "poster" | "shelf" | "screen" | `tape:${number}`;
 /** What the engine tells whoever opened it. Plain data only: it may have to cross into another thread. */
@@ -25,6 +26,8 @@ export interface RoomEvents {
   /** The boombox was pressed. The page owns the sound and answers with setRadio. */
   onRadio?: () => void;
   onCursor?: (c: string) => void;
+  /** How many stops the about text needs. */
+  onPages?: (n: number) => void;
 }
 export interface RoomSetup {
   locale: Locale;
@@ -55,6 +58,8 @@ export interface Engine {
   /** Pointer in canvas pixels. `ui`: it is over a part of the page that lies on top of the room. */
   pointer(type: "move" | "down" | "up" | "cancel", x: number, y: number, ui: boolean): void;
   wheel(x: number, y: number, dy: number): void;
+  /** At the end of the story: turn the head by this many radians, to the right if positive. */
+  turn(by: number): void;
   dispose(): void;
 }
 
@@ -167,6 +172,7 @@ export async function createRoom(canvas: HTMLCanvasElement | OffscreenCanvas, o:
   }
 
   // ------------------------------------------------------------------ CRT
+  const phone = low && Math.min(o.size[0], o.size[1]) < 560; if (phone) phoneScreen();
   const os = new OS(o.font, o.locale); os.slop = low ? 20 : 0; 
   for (const f of new Set(LOCALES.flatMap((l) => portfolio(l).projects.slice(0, TAPES).map((p) => p.cover)))) if (f?.[0] === "/") fetch(f).then((r) => r.blob()).then(createImageBitmap).then((b) => { os.images.set(f, b); }, () => console.warn(`[room] cover ${f} could not be loaded`));
   const osTex = new THREE.CanvasTexture(os.canvas); osTex.colorSpace = THREE.SRGBColorSpace; osTex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -205,6 +211,7 @@ export async function createRoom(canvas: HTMLCanvasElement | OffscreenCanvas, o:
   // ------------------------------------------------------------------ cassettes: one per project, the first one flies into the deck
   const tapeSrc = ["cass", "cass_hub", "cass_screws", "cass_label"].map((n) => N[n] as THREE.Mesh); tapeSrc.forEach((m) => { m.visible = false; }); const tapes: { g: THREE.Group; rest: THREE.Matrix4; hubs: THREE.Object3D[]; label: THREE.MeshStandardMaterial; blob: THREE.Mesh }[] = [];
   const [bc, bg] = art.canvas(128, 128); const gr = bg.createRadialGradient(64, 64, 8, 64, 64, 62); gr.addColorStop(0, "rgba(0,0,0,.62)"); gr.addColorStop(0.55, "rgba(0,0,0,.40)"); gr.addColorStop(1, "rgba(0,0,0,0)"); bg.fillStyle = gr; bg.fillRect(0, 0, 128, 128); const blobTex = art.tex(bc);
+  if (phone) N.cassette_0.position.x -= 0.012; // the one lying furthest out comes in a little, so the camera can get closer
   for (let i = 0; i < TAPES; i++) {
     const e = N[`cassette_${i}`]; e.updateWorldMatrix(true, false); const g = new THREE.Group(); const shell = tapeSrc[0].clone(); shell.visible = true; shell.material = roomMaterial({ color: SHELLS[i], roughness: 0.32 }); shell.castShadow = true; g.add(shell);
     const hubs = [-0.0212, 0.0212].map((x) => { const h = tapeSrc[1].clone(); h.visible = true; const w = new THREE.Group(); w.position.copy(B(x, 0.0035, 0)); w.add(h); g.add(w); return w; }); const sc = tapeSrc[2].clone(); sc.visible = true; g.add(sc);
@@ -248,16 +255,24 @@ export async function createRoom(canvas: HTMLCanvasElement | OffscreenCanvas, o:
   // ------------------------------------------------------------------ state
   /** Render quality, best first. Chosen by a short measurement behind the loading screen. */
   const TIERS = low ? [{ cap: 1.75, aa: 0 }, { cap: 1.3, aa: 0 }, { cap: 1, aa: 0 }] : [{ cap: 1.6, aa: 4 }, { cap: 1.25, aa: 4 }, { cap: 1, aa: 4 }, { cap: 0.8, aa: 2 }];
-  let path = new CameraPath(false), poses = POSES(false), portrait = false, target = 0, s = 0, vel = 0, W = 1, H = 1, tier = 0, running = true, visible = true, [cw, ch, ratio] = o.size, paused = false, rewind = false, view: View | null = null, exploreT = 0, lampOn = 1, lampT = 1, disposed = false, lastSun = -1, idle = 0;
+  let path = new CameraPath(false), poses = { ...POSES(false), tapes: POSES(false).deck }, portrait = false, flat = false, target = 0, s = 0, vel = 0, W = 1, H = 1, tier = 0, running = true, visible = true, [cw, ch, ratio] = o.size, paused = false, rewind = false, view: View | null = null, exploreT = 0, lampOn = 1, lampT = 1, disposed = false, lastSun = -1, idle = 0, gazeTo = 0, gaze = 0;
   const acts = new Acts(), mouse = new THREE.Vector2(), par = new THREE.Vector2(), pos = new THREE.Vector3(), tgt = new THREE.Vector3(), vp = new THREE.Vector3(), vt = new THREE.Vector3(), wp = new THREE.Vector3(), wt = new THREE.Vector3(); let vf = 34, wf = 34, walk = 1; // walk: way from pose w to the current view
   const deck = new THREE.Matrix4(), rot = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), pa = new THREE.Vector3(), pb = new THREE.Vector3(), above = new THREE.Vector3(), faceV = new THREE.Vector3(), faceQ = new THREE.Quaternion(), tiltQ = new THREE.Quaternion(), tiltE = new THREE.Euler(), FACE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2), one = new THREE.Vector3(1, 1, 1);
   deck.compose(B(0.146, -0.1465, 0.0665), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), (11.31 * Math.PI) / 180), one); let hotTape = -1, hotVhs = -1; const lift = [0, 0, 0, 0], HOLD = 0.48; // HOLD: how far from the camera a cassette is held up
 
+  /** Over the cassettes, leaning back a little: as near as all four fit. */
+  const overTapes = () => {
+    const b = new THREE.Box3(); tapes.forEach((t) => b.expandByPoint(new THREE.Vector3().setFromMatrixPosition(t.rest))); const c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()), d = 0.5, lean = 1.05;
+    return { p: c.clone().add(new THREE.Vector3(0, Math.sin(lean) * d, Math.cos(lean) * d)), t: c, fov: 2 * Math.atan(Math.max((z.x / 2 + 0.054) / cam.aspect, z.z / 2 + 0.05) / d) * 57.2958 };
+  };
   const resize = () => {
-    if (paused) return; W = cw; H = ch; const q = TIERS[tier], dpr = q.cap < 1 ? q.cap : Math.min(ratio, q.cap); renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); fx?.samples(q.aa); fx?.size(W, H); cam.aspect = W / H; portrait = W / H < 0.95; path = new CameraPath(portrait); poses = POSES(portrait); dustU.uPx.value = dpr * 1.5; idle = 0;
+    if (paused) return; W = cw; H = ch; const q = TIERS[tier], dpr = q.cap < 1 ? q.cap : Math.min(ratio, q.cap); renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); fx?.samples(q.aa); fx?.size(W, H); portrait = W / H < 0.95; flat = !portrait && H < 520; const top = flat ? 54 : 0; cam.aspect = W / (H - top); if (flat) cam.setViewOffset(W, H - top, 0, -top, W, H); else cam.clearViewOffset(); // a turned phone: frame everything below the menu bar
+    path = new CameraPath(portrait, W / H); poses = { ...POSES(portrait, W / H), tapes: overTapes() }; dustU.uPx.value = dpr * 1.5; idle = 0;
   };
 
   const DAY = new THREE.Color(1, 0.79, 0.6), EVE = new THREE.Color(0.34, 0.38, 0.72), LAMP = new THREE.Color(1, 0.72, 0.42), CRT = new THREE.Color(0.25, 1, 0.55);
+  /** How far the head turns: the boombox on one side, the lava lamp on the other. */
+  const UP = new THREE.Vector3(0, 1, 0), LEFT = -0.32, RIGHT = 0.38;
   const atEnd = () => s > TOTAL - 0.35;
   /** Nearer than this, the camera stands in front of the tube. Upright phones read it from further away. */
   const reach = () => portrait ? 0.64 : 0.42;
@@ -273,8 +288,12 @@ export async function createRoom(canvas: HTMLCanvasElement | OffscreenCanvas, o:
     // camera: the story path, or wherever the visitor walked to
     const fov = path.sample(s, pos, tgt), ex = exploreT * exploreT * (3 - 2 * exploreT); if (view) { const q = poses[view]; if (exploreT < 0.02) { vp.copy(q.p); vt.copy(q.t); vf = q.fov; } else { walk = Math.min(1, walk + dt / 1.7); const k = walk * walk * (3 - 2 * walk); vp.lerpVectors(wp, q.p, k); vt.lerpVectors(wt, q.t, k); vf = mix(wf, q.fov, k); } } if (ex > 0) { pos.lerp(vp, ex); tgt.lerp(vt, ex); }
     const dist = pos.distanceTo(tgt); par.lerp(mouse, Math.min(1, dt * 3.2)); const calm = dist < reach() ? 0.10 : 0.45; cam.up.set(0, 1, 0); cam.position.copy(pos); cam.lookAt(tgt); cam.translateX(par.x * 0.05 * calm * Math.min(1.6, dist)); cam.translateY(par.y * 0.035 * calm * Math.min(1.6, dist) + (dist > reach() ? 0.0025 * Math.sin(time * 0.5) : 0)); cam.lookAt(tgt);
+    if (!atEnd() || view) gazeTo = 0; gaze += (gazeTo - gaze) * Math.min(1, dt * 9); if (Math.abs(gaze) > 1e-4) cam.rotateOnWorldAxis(UP, -gaze);
     // wide screens keep the framing; narrow ones widen the lens so the subject still fits
-    let f = mix(fov, vf, ex); const near = SCREEN.center.distanceTo(tgt) < 0.05; if (near && dist < 0.75 && s > START.boot + 0.4) f = Math.max(f, 2 * Math.atan((0.262 / 2 / dist) / cam.aspect) * 57.2958); else if (!portrait && cam.aspect < 1.5) f = 2 * Math.atan(Math.tan((f / 2) / 57.2958) * (1.5 / cam.aspect)) * 57.2958; if (Math.abs(cam.fov - f) > 1e-4 || cam.userData.a !== cam.aspect) { cam.fov = f; cam.userData.a = cam.aspect; cam.updateProjectionMatrix(); }
+    let f = mix(fov, vf, ex); const off = SCREEN.center.distanceTo(tgt);
+    if (portrait || flat) { // phones: the tube as large as it gets, across an upright screen or between the menu bar and the lower edge of a turned one
+      const k = (1 - smooth(off, 0.012, 0.06)) * smooth(-dist, portrait ? -0.8 : -0.6, portrait ? -0.63 : -0.34); f = mix(f, 2 * Math.atan((portrait ? 0.248 / cam.aspect : 0.172) / 2 / dist) * 57.2958, k); if (flat) cam.translateY(-0.0062 * k);
+    } else if (off < 0.05 && dist < 0.75 && s > START.boot + 0.4) f = Math.max(f, 2 * Math.atan((0.262 / 2 / dist) / cam.aspect) * 57.2958); else if (cam.aspect < 1.5) f = 2 * Math.atan(Math.tan((f / 2) / 57.2958) * (1.5 / cam.aspect)) * 57.2958; if (Math.abs(cam.fov - f) > 1e-4 || cam.userData.a !== cam.aspect) { cam.fov = f; cam.userData.a = cam.aspect; cam.updateProjectionMatrix(); }
     lavaU.uRight.value.setFromMatrixColumn(cam.matrixWorld, 0).setY(0).normalize();
     // the operating system
     const using = view !== null && exploreT > 0.35, booted = acts.login >= 1, P = START, id: WinId | null = s < P.projects ? (s > P.about - 0.3 ? "about" : null) : s < P.skills ? "projects" : s > P.contact + 0.3 && s < P.end + 0.1 ? "contact" : null;
@@ -302,6 +321,8 @@ export async function createRoom(canvas: HTMLCanvasElement | OffscreenCanvas, o:
 
   // ------------------------------------------------------------------ loop
   const clock = new THREE.Timer(); let raf = 0, acc = 0, frames = 0, warm = 0;
+  /** A new size wipes the canvas: fill it at once, or the screen flashes black. */
+  const refit = () => { resize(); update(light.uTime.value, 0); draw(0); };
   const loop = (ts: number) => {
     if (!running || paused) return; raf = requestAnimationFrame(loop); clock.update(ts); const raw = clock.getDelta(), dt = Math.min(0.05, raw); if (!visible) return; const before = s;
     if (rewind) { s = target; vel = 0; } else { // a critically damped spring: starts soft, never overshoots, waits at the deck while a tape goes in
@@ -311,7 +332,7 @@ export async function createRoom(canvas: HTMLCanvasElement | OffscreenCanvas, o:
     const still = before === s && exploreT === goal && !radio && !os.dragging && !acts.flying && held < 0; idle = still ? idle + dt : 0; if (idle > 2 && (frames++ & 1)) return; // half rate when nothing moves
     update(clock.getElapsed(), dt); if (before !== s || exploreT !== goal) drift(); draw(dt);
     // still too slow for this machine: one step down, and only when it lasts
-    if (warm < 30) warm++; else if (raw < 0.25) { acc = acc * 0.97 + raw * 0.03; if (acc > 0.029 && tier < TIERS.length - 1 && idle < 0.5) { tier++; warm = 0; acc = 0.016; resize(); } }
+    if (warm < 30) warm++; else if (raw < 0.25) { acc = acc * 0.97 + raw * 0.03; if (acc > 0.029 && tier < TIERS.length - 1 && idle < 0.5) { tier++; warm = 0; acc = 0.016; refit(); } }
   };
 
   // ------------------------------------------------------------------ pointer
@@ -355,8 +376,9 @@ export async function createRoom(canvas: HTMLCanvasElement | OffscreenCanvas, o:
       aimWax(); let best = 9; wax.forEach((b, k) => { const q = Math.hypot(b.x - waxAt.x, b.y - waxAt.y) - b.r; if (q < best) { best = q; held = k; } }); cursor("grabbing"); } };
   const up = (x: number, y: number, done: boolean) => {
     if (!done) rest = null; if (held >= 0) { held = -1; downAt = null; if (done) look(x, y); return; } if (os.dragging) { os.up(); downAt = null; if (done) look(x, y); return; } if (!downAt || Math.hypot(x - downAt[0], y - downAt[1]) > 8) return; downAt = null; aim(x, y); if (view === "screen") return;
+    if (view === "tapes") { const i = tapeHits.indexOf(pick(tapeHits)?.object as (typeof tapeHits)[0]); if (i >= 0) insert(i); return; }
     if (onTube()) { const p = screenAt(); if (p) { act(os.down(...p)); os.up(); } return; } const t = thingAt(); if (!t) return; idle = 0;
-    if (t === "lamp") lampOn = lampOn ? 0 : 1; else if (t === "radio") o.onRadio?.(); else if (t === "poster") o.onLink?.(POSTER.url!); else if (t === "shelf") setExplore("shelf"); else if (t === "screen") setExplore("screen"); else insert(Number(t.slice(5)));
+    if (t === "lamp") lampOn = lampOn ? 0 : 1; else if (t === "radio") o.onRadio?.(); else if (t === "poster") o.onLink?.(POSTER.url!); else if (t === "shelf") setExplore("shelf"); else if (t === "screen") setExplore("screen"); else if (phone) setExplore("tapes"); else insert(Number(t.slice(5)));
   };
   const lost = (e: Event) => { e.preventDefault(); running = false; cancelAnimationFrame(raf); o.onLost?.(); };
   function setExplore(v: View | null) { if (view === v) return; view = v; wp.copy(vp); wt.copy(vt); wf = vf; walk = exploreT < 0.02 ? 1 : 0; idle = 0; hotVhs = hotTape = -1; setThing(null); cursor(""); os.up(); o.onExplore?.(v); }
@@ -375,20 +397,21 @@ export async function createRoom(canvas: HTMLCanvasElement | OffscreenCanvas, o:
     const gl = renderer.getContext(), px = new Uint8Array(4), once = () => { const t = performance.now(); draw(0.016); renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; };
     s = 0; update(0, 0); for (;;) { once(); const ms = Math.min(once(), once(), once()); if (ms < 11 || tier >= TIERS.length - 1) break; tier = ms > 40 ? TIERS.length - 1 : tier + 1; resize(); await breathe(); }
   }
-  s = 0; Object.assign(acts, new Acts()); lastSun = -1; update(0, 0.016); draw(0.016); o.onProgress?.(1);
+  o.onPages?.(os.aboutPages); s = 0; Object.assign(acts, new Acts(), { quick: phone }); lastSun = -1; update(0, 0.016); draw(0.016); o.onProgress?.(1);
   raf = requestAnimationFrame(loop);
 
   return {
     setStory(v, immediate) { target = clamp(v, 0, TOTAL); if (immediate) { s = target; vel = 0; } idle = 0; },
-    setLocale(l) { if (l === os.locale) return; os.setLocale(l); printLabels(l); idle = 0; },
+    setLocale(l) { if (l === os.locale) return; os.setLocale(l); printLabels(l); o.onPages?.(os.aboutPages); idle = 0; },
     setExplore,
     setRadio(label) { if (label !== radio) radioAt = light.uTime.value; radio = label; vuT = -9; idle = 0; },
     setLevels(bars) { vu.set(bars); },
     setRewind(on) { rewind = on; rewU.value = on ? 1 : 0; if (on) { setExplore(null); exploreT = 0; setThing(null); } },
     setPaused(on) { if (paused === on || !running) return; paused = on; cancelAnimationFrame(raf); if (!on) { clock.reset(); resize(); raf = requestAnimationFrame(loop); } else cursor(""); },
-    setSize(w, h, r) { if (w === cw && h === ch && r === ratio) return; cw = w; ch = h; ratio = r; resize(); },
+    setSize(w, h, r) { if (w === cw && h === ch && r === ratio) return; cw = w; ch = h; ratio = r; if (running && !paused) refit(); else resize(); },
     setVisible(on) { visible = on; },
     pointer(type, x, y, ui) { if (type === "move") move(x, y, ui); else if (type === "down") down(x, y, ui); else up(x, y, type === "up"); },
+    turn(by) { if (!atEnd() || view || held >= 0 || paused || rewind) return; const k = portrait ? 1 : 0.4; gazeTo = clamp(gazeTo + by, LEFT * k, RIGHT * k); /* a wide picture already shows most of it */ idle = 0; },
     wheel(x, y, dy) { if (view !== "screen") return; aim(x, y); const p = screenAt(); if (p) os.wheel(...p, dy); },
     dispose() {
       if (disposed) return; disposed = true; running = false; cancelAnimationFrame(raf); canvas.removeEventListener("webglcontextlost", lost as EventListener); cursor("");

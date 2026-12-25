@@ -22,7 +22,8 @@ ul { list-style: none; }
 .skip:focus { top: 8px; }
 
 /* ---------- the room */
-.stage { position: fixed; inset: 0; z-index: 0; background: var(--ink); }
+.stage { position: fixed; inset: 0; overflow: hidden; z-index: 0; background: var(--ink); }
+@supports (height: 100lvh) { @media (pointer: coarse) { .stage { bottom: auto; height: 100lvh; } } } /* phone browsers slide their bars in and out: the room keeps one size */
 .stage canvas { display: block; width: 100%; height: 100%; }
 
 /* ---------- loading */
@@ -65,7 +66,7 @@ ul { list-style: none; }
 /* ---------- wear: bent lines, scanlines, glow and a rare twitch. The filter sits inside the layer that moves, so it is drawn once. */
 [data-mode="room"] :is(.bar-in, .tube > .win) { filter: url(#warp); }
 .tube .win-body { text-shadow: var(--glow); }
-html:not([data-mode="room"]) :is(.in-room, .tube .win-bar button) { display: none; }
+html:not([data-mode="room"]) .tube .win-bar button { display: none; }
 html:not([data-mode="room"]) .tube { animation: none; }
 html:not([data-mode="room"]) .tube > .win::after { content: none; }
 html:not([data-mode="room"]) .tube .win-body { text-shadow: none; }
@@ -97,7 +98,7 @@ html:not([data-at="start"]) .tab-home, html:not([data-at="end"]) .tab-end, .lock
 .place { color: var(--dim); }
 .outro { width: min(460px, calc(100vw - 32px)); }
 .outro h2 { font-size: 46px; color: var(--g); }
-.warm { margin-top: 8px; max-width: 420px; }
+.warm { margin-top: 8px; max-width: 420px; } .turn { display: none; }
 .ps { color: var(--dim); font-size: 19px; } .ps a { white-space: nowrap; color: var(--cy); }
 .hint { color: var(--txt); letter-spacing: 0.1em; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7), 0 0 14px rgba(0, 0, 0, 0.6); }
 .hint i { display: inline-block; font-style: normal; animation: nudge 1.5s ease-in-out infinite; }
@@ -131,19 +132,23 @@ html:not([data-mode="room"]) .stage { display: none; }
 [data-mode="room"] main { max-width: none; padding: 0; }
 [data-mode="room"] section + section { margin-top: 0; }
 [data-mode="room"] main > .tail { display: block; height: 100vh; height: 100svh; }
+@media (pointer: coarse) { [data-mode="room"] main > .tail { height: calc(var(--vh, 100vh) + 160px); } } /* also enough once the bars are gone */
 [data-mode="room"] .hint { display: block; position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 3; transition: opacity 0.4s; white-space: nowrap; }
 [data-mode]:not([data-at="start"]) .hint, [data-mode]:not([data-ready]) .hint { opacity: 0; }
 
-[data-mode="room"] main > section { display: block; height: calc(var(--len) * 100vh); height: calc(var(--len) * 100svh); }
+/* fingers move from stop to stop (Site.tsx), so the browser must not scroll as well */
+[data-mode="room"][data-ready] body { touch-action: pinch-zoom; }
+[data-mode="room"] main > section { display: block; height: calc(var(--len) * 100vh); height: calc(var(--len) * var(--vh, 100svh)); }
 /* a low strip along the front of the desk, so nothing on it is covered */
-[data-mode="room"] .hero, [data-mode="room"] .outro { position: fixed; left: 50%; bottom: 42px; width: min(1180px, calc(100vw - 48px)); translate: -50% 0; }
+[data-mode="room"] .hero, [data-mode="room"] .outro { position: fixed; left: 50%; bottom: 42px; width: min(940px, calc(100vw - 48px)); translate: -50% 0; }
 [data-ready] :is(.hero, .outro) { transition: opacity 0.45s, transform 0.45s, visibility 0.45s; }
-[data-mode="room"] :is(.hero, .outro) .win-body { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 34px; padding: 12px 20px 14px; }
+[data-mode="room"] :is(.hero, .outro) .win-body { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 26px; padding: 8px 14px 9px; }
+[data-mode="room"] :is(.hero, .outro) .role { font-size: 23px; } [data-mode="room"] :is(.hero, .outro) .win-body { font-size: 19px; }
 [data-mode="room"] :is(.hero, .outro) .win-body > * { margin: 0; }
 [data-mode="room"] .hero .win-body { grid-template-columns: fit-content(38%) minmax(0, 1fr) auto; }
-[data-mode="room"] .hero h1 { font-size: 68px; line-height: 0.86; overflow-wrap: anywhere; }
+[data-mode="room"] .hero h1 { font-size: 46px; line-height: 0.86; overflow-wrap: anywhere; } [data-mode="room"] .outro h2 { font-size: 34px; } [data-mode="room"] .outro .warm { margin-top: 3px; }
 [data-mode="room"] .outro { bottom: 20px; }
-[data-mode="room"] .outro .links { max-width: 360px; justify-content: flex-end; }
+[data-mode="room"] .outro { width: min(1080px, calc(100vw - 48px)); } [data-mode="room"] .outro .win-body { grid-template-columns: minmax(0, 1fr) auto auto; } [data-mode="room"] .outro .ps { max-width: 270px; } [data-mode="room"] :is(.hero, .outro) .btn { min-height: 38px; padding-inline: 13px; justify-content: center; } [data-mode="room"] .outro .links { flex-wrap: nowrap; white-space: nowrap; }
 [data-mode="room"]:not([data-at="start"]) .hero, [data-mode="room"]:not([data-at="end"]) .outro { opacity: 0; visibility: hidden; transform: translateY(24px); }
 .lock .outro { opacity: 0 !important; visibility: hidden !important; }
 /* The CRT shows this content. The HTML twin appears as soon as the keyboard reaches it. */
@@ -163,14 +168,26 @@ html:not([data-mode="room"]) .stage { display: none; }
   .hero h1 { font-size: 58px; } .win-body { padding: 14px 14px 16px; }
   /* the first and last window: one column, narrow buttons in a row */
   [data-mode="room"] :is(.hero, .outro) { width: min(480px, calc(100vw - 32px)); }
-  [data-mode="room"] :is(.hero, .outro) .win-body { display: block; padding: 14px 14px 16px; }
-  [data-mode="room"] :is(.hero, .outro) .win-body > * + * { margin-top: 12px; }
-  [data-mode="room"] :is(.hero, .outro) .links { flex-direction: row; justify-content: flex-start; }
-  [data-mode="room"] :is(.hero, .outro) .btn { min-height: 44px; padding-inline: 12px; }
-  [data-mode="room"] .hero h1 { font-size: 58px; }
+  [data-mode="room"] :is(.hero, .outro) .win-body { display: block; padding: 8px 10px 10px; font-size: 18px; line-height: 1.1; }
+  [data-mode="room"] :is(.hero, .outro) .win-body > * + * { margin-top: 8px; }
+  [data-mode="room"] .hero .win-body > :first-child { display: flex; align-items: baseline; gap: 12px; } [data-mode="room"] .hero .win-body > :nth-child(2), [data-mode="room"] .outro .warm { display: none; }
+  [data-mode="room"] .outro .ps { font-size: 16px; } [data-mode="room"] .outro .ps { max-width: none; }
+  [data-mode="room"] :is(.hero, .outro) .links { flex-direction: row; justify-content: flex-start; gap: 6px; max-width: none; }
+  [data-mode="room"] :is(.hero, .outro) .btn { flex: 1; min-height: 40px; padding: 0 6px; font-size: 18px; white-space: nowrap; }
+  [data-mode="room"] .hero h1 { font-size: 34px; } [data-mode="room"] .hero .role { font-size: 20px; } [data-mode="room"] .outro h2 { font-size: 28px; }
   [data-mode="room"] .panel { width: calc(100vw - 32px); }
   [data-mode="room"] .hero .lede { display: none; }
   dl > div { grid-template-columns: 1fr; gap: 0; }
 }
+/* a phone on its side: a low strip again, or the window would hide the room */
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-mode="room"] :is(.hero, .outro) { width: min(780px, calc(100vw - 32px)); bottom: 30px; } [data-mode="room"] .outro { bottom: 8px; }
+  [data-mode="room"] :is(.hero, .outro) .win-body { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 6px 14px 8px; }
+  [data-mode="room"] :is(.hero, .outro) .win-body > * + * { margin-top: 0; } [data-mode="room"] .hero h1 { font-size: 36px; } [data-mode="room"] .hero .win-body > :nth-child(2) { display: none; }
+  [data-mode="room"] :is(.hero, .outro) .links { flex-flow: row nowrap; max-width: none; } [data-mode="room"] .hint { bottom: 4px; }
+  [data-mode="room"] :is(.hero, .outro) .btn { white-space: nowrap; } [data-mode="room"] .outro h2 { font-size: 26px; white-space: nowrap; } [data-mode="room"] .outro .warm { display: none; } [data-mode="room"] .outro .win-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; } [data-mode="room"] .outro .links { grid-area: 1 / 2 / 3 / 3; } [data-mode="room"] .hero .role { font-size: 20px; line-height: 1; }
+}
+/* fingers: tapping the computer uses it, so its button makes way for looking around */
+@media (pointer: coarse) { .esc { display: none; } [data-mode="room"] .outro .turn { display: block; color: var(--dim); } [data-mode="room"] .outro .use { display: none; } }
 @media (max-width: 370px) { .bar { font-size: 17px; } .bar-in { padding-inline: 4px; } .bar nav a, .lang button, .logo { padding-inline: 4px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

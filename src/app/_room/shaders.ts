@@ -66,7 +66,7 @@ void main(){
  */
 export const CRT_PARS = /* glsl */ `
 uniform sampler2D uOs; uniform float uPower, uGlitch;
-const vec2 OSR = vec2(648., 459.);
+#define OSR vec2(textureSize(uOs, 0))
 float ch(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
 vec2 tube(vec2 uv){ vec2 c = uv-.5; return .5 + c*(1.+.13*dot(c,c)); }
 float inside(vec2 uv){ vec2 b = step(vec2(0.),uv)*step(uv,vec2(1.)); return b.x*b.y; }

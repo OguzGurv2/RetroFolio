@@ -35,24 +35,24 @@ export const BELOW_BAR = SCREEN.up.clone().multiplyScalar(0.0062);
 
 /** Fixed camera poses, also used when the visitor walks around at the end. */
 export interface Pose { p: Vector3; t: Vector3; fov: number }
-export const POSES = (portrait: boolean): Record<"screen" | "deck" | "shelf", Pose> => portrait
+export const POSES = (portrait: boolean, aspect = 0.58): Record<"screen" | "deck" | "shelf", Pose> => portrait
   ? {
     screen: { p: face(0.62), t: SCREEN.center.clone(), fov: 44 },
     deck: { p: B(0.13, -0.66, 0.46), t: B(0.085, -0.11, 0.03), fov: 44 },
-    shelf: { p: B(0.622, -0.45, 0.115), t: B(0.6585, 0.10, 0.0885), fov: 44 },
+    shelf: { p: B(0.622, -0.45, 0.115), t: B(0.6585, 0.10, 0.0885), fov: Math.min(46, 2 * Math.atan(0.177 / aspect) * 57.2958) } /* the tapes from edge to edge */,
   }
   : {
     screen: { p: face(NEAR).add(BELOW_BAR), t: SCREEN.center.clone().add(BELOW_BAR), fov: 34 },
     deck: { p: B(0.175, -0.60, 0.43), t: B(0.075, -0.11, 0.135), fov: 34 },
-    shelf: { p: B(0.612, -0.285, 0.104), t: B(0.6625, 0.10, 0.0885), fov: 32 },
+    shelf: { p: B(0.622, -0.285, 0.100), t: B(0.6625, 0.10, 0.0915), fov: 30 },
   };
 
 /** Camera keys. Equal neighbours hold still, because the spline below never overshoots. */
-function keys(portrait: boolean): Key[] {
-  const c = SCREEN.center, Q = POSES(portrait), at = (s: number, q: Pose): Key => ({ s, ...q });
+function keys(portrait: boolean, aspect: number): Key[] {
+  const c = SCREEN.center, Q = POSES(portrait, aspect), at = (s: number, q: Pose): Key => ({ s, ...q });
   if (portrait) {
     return [
-      { s: 0, p: B(0.08, -2.35, 0.74), t: B(0.035, 0, -0.06), fov: 50 },
+      { s: 0, p: B(0.08, -2.35, 0.74), t: B(0.035, 0, 0.05), fov: 50 },
       { s: 1.3, p: B(0.20, -1.55, 0.52), t: B(0.09, 0.05, 0.10), fov: 46 },
       { s: 2.3, p: B(0.30, -0.95, 0.34), t: B(0.08, 0, 0.17), fov: 44 },
       { s: P.boot + 0.7, p: face(0.62), t: c.clone(), fov: 44 },
@@ -60,7 +60,7 @@ function keys(portrait: boolean): Key[] {
       ...Array.from({ length: TAPES }, (_, i) => { const a = P.projects + i * TAPE.len; return [at(a + 0.38, Q.deck), at(a + 0.52, Q.deck), at(a + TAPE.near - 0.03, Q.screen), at(a + TAPE.len - 0.05, Q.screen)]; }).flat(),
       at(P.skills + 0.6, Q.shelf), at(P.contact - 0.05, Q.shelf),
       at(P.contact + 0.56, Q.screen), at(P.end - 0.05, Q.screen),
-      { s: TOTAL, p: B(0.10, -2.35, 0.74), t: B(0.05, 0, -0.04), fov: 50 },
+      { s: TOTAL, p: B(0.10, -2.35, 0.74), t: B(0.05, 0, 0.08), fov: 50 },
     ];
   }
   return [
@@ -106,8 +106,8 @@ class Track {
 
 export class CameraPath {
   private tr: Track[];
-  constructor(portrait: boolean) {
-    const k = keys(portrait), x = k.map((q) => q.s);
+  constructor(portrait: boolean, aspect = 0.58) {
+    const k = keys(portrait, aspect), x = k.map((q) => q.s);
     this.tr = [
       (q: Key) => q.p.x, (q: Key) => q.p.y, (q: Key) => q.p.z,
       (q: Key) => q.t.x, (q: Key) => q.t.y, (q: Key) => q.t.z, (q: Key) => q.fov,

@@ -7,7 +7,7 @@ import type { Locale } from "@/_i18n/ui";
 export interface Project {
   name: string;
   year?: string;
-  /** Two or three sentences: about 260 characters fit on the screen. */
+  /** One or two sentences. Up to about 90 characters appear in large letters, about 240 fit. */
   text: string;
   /** Small line under the text, usually the tools. */
   stack?: string;
@@ -27,7 +27,7 @@ export interface Portfolio {
   intro: string;
   /** The last window. */
   ending: string;
-  /** ABOUT.exe. `list` puts a dash before every line. */
+  /** ABOUT.exe. `list` puts a dash before every line. Short is best: longer text gets smaller letters on a phone. */
   about: { title: string; body: string[]; list?: boolean }[];
   /** One to four of them get a cassette. Any more appear in the text view. */
   projects: Project[];
@@ -44,26 +44,25 @@ export const en: Portfolio = {
   ending: "The coffee is still warm. If you are hiring or building something, write to me.",
   about: [
     { title: "Who am I?", body: [
-      "Your role and what you are good at. Two or three short paragraphs fit well here.",
-      "Mention the kind of work you enjoy and one thing you are proud of.",
-      "Say where you live and what you are looking for.",
+      "Your role and what you are good at, in one or two sentences.",
+      "Where you live and what you are looking for.",
     ] },
     { title: "Background", list: true, body: [
-      "Current role @ Company (2024–Present).",
-      "Earlier role @ Another Company (2022–2024).",
-      "Degree, University (2022).",
+      "Role · Company · 2024–now",
+      "Role · Company · 2022–24",
+      "Degree · University · 2022",
     ] },
     { title: "Stack", body: ["TypeScript · React · Next.js · Node.js · PostgreSQL"] },
   ],
   projects: [
     { name: "Project One", year: "2026", cover: "computer", stack: "Next.js · TypeScript · Three.js", code: "https://github.com/yourusername/project-one",
-      text: "What it is, who it is for and what makes it interesting. This cassette goes into the deck first, so start with your best work." },
+      text: "What it is and who it is for. This tape plays first, so start with your best work." },
     { name: "Project Two", year: "2026", cover: "pipeline", stack: "Node.js · Redis · Docker", code: "https://github.com/yourusername/project-two", demo: "https://example.com",
-      text: "Describe a problem and how you solved it. The picture on the left is one of four built-in covers. Your own image works too." },
+      text: "A problem and how you solved it. The picture can be your own image." },
     { name: "Project Three", year: "2025", cover: "house", stack: "React · NestJS · PostgreSQL", code: "https://github.com/yourusername/project-three", demo: "https://example.com",
-      text: "Results are better than features: how many people use it, what got faster, what it earned." },
+      text: "Results beat features: who uses it, what got faster, what it earned." },
     { name: "Project Four", year: "2025", cover: "timer", stack: "Flutter · Firebase", demo: "https://example.com",
-      text: "Four cassettes are the limit. With fewer projects the story simply gets shorter." },
+      text: "Four tapes are the limit. With fewer projects the story gets shorter." },
   ],
   skills: [
     { title: "Languages", items: "TypeScript · JavaScript · Python · SQL" },
@@ -84,8 +83,8 @@ export const tr: Portfolio = {
   intro: "Ne geliştirdiğini ve kimin için geliştirdiğini anlatan bir cümle.",
   ending: "Kahve hâlâ sıcak. İşe alım yapıyorsan ya da bir şey geliştiriyorsan bana yaz.",
   about: [
-    { title: "Ben Kimim?", body: ["Ne iş yaptığın ve nelerde iyi olduğun. Buraya iki üç kısa paragraf iyi gider.", "Sevdiğin iş türünden ve gurur duyduğun bir şeyden bahset.", "Nerede yaşadığını ve ne aradığını yaz."] },
-    { title: "Geçmiş", list: true, body: ["Şimdiki görevin @ Şirket (2024–Halen).", "Önceki görevin @ Başka Şirket (2022–2024).", "Bölüm, Üniversite (2022)."] },
+    { title: "Ben Kimim?", body: ["Ne iş yaptığın ve nelerde iyi olduğun, bir iki cümleyle.", "Nerede yaşadığın ve ne aradığın."] },
+    { title: "Geçmiş", list: true, body: ["Görev · Şirket · 2024–", "Görev · Şirket · 2022–24", "Bölüm · Üniversite · 2022"] },
     { title: "Teknolojiler", body: ["TypeScript · React · Next.js · Node.js · PostgreSQL"] },
   ],
   projects: en.projects.map((p, i) => ({ ...p, name: `Proje ${["Bir", "İki", "Üç", "Dört"][i]}`, text: "Ne olduğunu, kimin için yapıldığını ve onu ilginç kılan şeyi anlat." })),

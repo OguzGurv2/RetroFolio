@@ -35,3 +35,9 @@ export const RESTS: [number, number][] = [
   [START.contact + 0.6, START.end - 0.06],
   [TOTAL, TOTAL],
 ];
+
+/** Where a swipe stops: every place with something to read, and nothing in between. `pages` is how many screens the about text takes. */
+export const stopsFor = (pages: number): number[] => {
+  const a = START.about + 0.15, b = START.projects - 0.2; // the text runs from a to b with a soft start and end (momentAt in story.ts); this is the way back
+  return [0, ...Array.from({ length: pages }, (_, i) => a + (b - a) * (pages > 1 ? 0.5 - Math.sin(Math.asin(1 - (2 * i) / (pages - 1)) / 3) : 0)), ...Array.from({ length: TAPES }, (_, i) => START.projects + i * TAPE.len + 1.0), START.skills + 0.75, START.contact + 0.8, TOTAL];
+};

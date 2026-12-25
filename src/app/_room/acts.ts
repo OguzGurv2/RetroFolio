@@ -19,6 +19,8 @@ export class Acts {
   /** Cassette that is in and playing, -1 for none; `since` is how long it has been. */
   playing = -1;
   since = 0;
+  /** Phones: one swipe has to get you to the next project without a long wait. */
+  quick = false;
   /** Short burst of lost sync after a tape goes in or a window opens. */
   glitch = 0;
   /** A cassette is on its way. */
@@ -29,14 +31,14 @@ export class Acts {
 
   /** `to` is where the scroll wants the camera: tapes hurry on a long way, and the last one starts back before the camera is there. */
   step(s: number, dt: number, fast = false, to = s) {
-    const rush = fast ? 9 : s > START.about + 0.4 ? 5 : 1; // arriving by menu: do not make people sit through the boot
+    const rush = fast ? 9 : s > START.about + 0.4 ? 5 : this.quick ? 1.6 : 1; // arriving by menu: do not make people sit through the boot
     const on = s > START.boot - 0.3;
     this.power = go(this.power, on ? 1 : 0, (dt / (on ? 0.55 : 0.35)) * rush);
     this.boot = go(this.boot, on && this.power >= 1 ? 1 : on ? this.boot : 0, (dt / (on ? 1.1 : 0.2)) * rush);
     this.login = go(this.login, on && this.boot >= 1 ? 1 : on ? this.login : 0, (dt / (on ? 1.0 : 0.2)) * rush);
     if (s < START.end - 0.1) this.chosen = -1;
     this.wanted = this.chosen >= 0 ? this.chosen : s > START.skills && to > LAST_IN && to < START.skills ? LAST : Math.max(-1, tapeAt(s));
-    const speed = (dt / 1.5) * (fast ? 8 : Math.abs(to - s) > 1.1 ? 3 : 1);
+    const speed = (dt / (this.quick ? 0.65 : 1.5)) * (fast ? 8 : Math.abs(to - s) > 1.1 ? 3 : 1);
     const busy = this.fly.some((f, i) => i !== this.wanted && f > 0.35); // let the old tape clear the deck first
     this.fly.forEach((f, i) => { this.fly[i] = go(f, i === this.wanted ? (busy ? f : 1) : 0, speed); });
     const now = this.wanted >= 0 && this.fly[this.wanted] >= 1 ? this.wanted : -1;
@@ -52,7 +54,7 @@ export class Acts {
     if (from >= SHELF - 1e-3 && to < START.skills && to > LAST_IN && this.fly[LAST] < 0.94) return SHELF; // back from the shelf
     for (let i = 0; i < TAPES; i++) {
       const mid = START.projects + i * TAPE.len + TAPE.deck, a = mid - 0.05, b = mid + 0.05;
-      if (from <= b + 1e-3 && to > b && (to - b < 1.1 || (i === LAST && to < START.contact)) && !(this.playing === i && this.since > (to - b < 1.1 ? 0.5 : 0.2))) return Math.min(to, b);
+      if (from <= b + 1e-3 && to > b && (to - b < 1.1 || (i === LAST && to < START.contact)) && !(this.playing === i && this.since > (to - b < 1.1 && !this.quick ? 0.5 : 0.15))) return Math.min(to, b);
       if (from >= a - 1e-3 && to < a && a - to < 1.1 && (i ? this.fly[i - 1] < 0.94 : this.fly[0] > 0.5)) return Math.max(to, a);
     }
     return to;
@@ -60,7 +62,7 @@ export class Acts {
   /** Fastest the camera may travel, in screens per second: unhurried between the deck and the screen, free elsewhere. */
   pace(from: number, to: number): number {
     const q = (from - START.projects) / TAPE.len, x = (q - Math.floor(q)) * TAPE.len;
-    return q >= 0 && q < TAPES && x > TAPE.deck && x < TAPE.near && Math.abs(to - from) < 1.1 ? 0.42 : Infinity;
+    return q >= 0 && q < TAPES && x > TAPE.deck && x < TAPE.near && Math.abs(to - from) < 1.1 ? (this.quick ? 1.5 : 0.42) : Infinity;
   }
   /** Final states at once, for still frames. */
   settle(s: number) { for (let i = 0; i < 8; i++) this.step(s, 60, true); this.since = 60; this.glitch = 0; }

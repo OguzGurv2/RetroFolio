@@ -9,12 +9,19 @@ import { clamp, ramp, type Moment } from "./story";
 import type { Acts, WinId } from "./acts";
 import { canvas, wrap } from "./art";
 
-export const OSW = 648, OSH = 459;
+export let OSW = 648, OSH = 459;
+/** Phones: fewer and therefore larger pixels on the same tube, so the text can be read. */
+let small = false;
+export function phoneScreen() { small = true; OSW = 432; OSH = 306; IN = 18; FULL = { x: 16, y: 10, w: OSW - 32, h: OSH - BAR - 10 - 6 }; }
 const LOW = "#0d2e1e", OFF = "#03100a";
 /** ON fills and frames, TXT is for reading, AMB marks details and whatever is under the pointer, CY is a link. */
 const G1 = "#00ff85", TXT = "#c9ffe4", DIM = "#0aa862", AMB = "#ffc45c", CY = "#7fe9ff", RED = "#ff7a66", ON = G1, MID = AMB;
-const BAR = 24, IN = 28; // task bar height; the tube corners are round, so nothing sits closer to the sides than this
-const FULL = { x: 24, y: 14, w: OSW - 48, h: OSH - BAR - 14 - 8 };
+/** Reading size on the tube. */
+const F = 28;
+/** From one line to the next. Text too long for the large letters is set in 20. */
+const step = (f: number) => f === 20 ? 21 : f;
+const BAR = 24; let IN = 28; // task bar height; the tube corners are round, so nothing sits closer to the sides than this
+let FULL = { x: 24, y: 14, w: OSW - 48, h: OSH - BAR - 14 - 8 };
 const IDS: WinId[] = ["about", "projects", "skills", "contact"];
 
 export type Mode = "boot" | "story" | "call" | "use";
@@ -56,7 +63,7 @@ export class OS {
   setLocale(l: Locale) { this.locale = l; this.pages.clear(); this.last = ""; }
   /** Window positions for free use. */
   private free() {
-    const at: Record<WinId, [number, number, number, number]> = { skills: [150, 64, 440, 300], contact: [286, 214, 316, 186], about: [34, 22, 430, 318], projects: [96, 66, 500, 338] };
+    const at: Record<WinId, [number, number, number, number]> = small ? { skills: [40, 34, 376, 236], contact: [70, 82, 340, 190], about: [16, 10, 388, 256], projects: [22, 20, 396, 252] } : { skills: [150, 64, 440, 300], contact: [286, 214, 316, 186], about: [34, 22, 430, 318], projects: [96, 66, 500, 338] };
     this.wins = (["skills", "contact", "about", "projects"] as WinId[]).map((id) => { const [x, y, w, h] = at[id]; return { id, x, y, w, h, on: id === "about" || id === "projects", k: 0, scroll: 0 }; });
   }
   private get T() { return UI[this.locale].tube; }
@@ -87,15 +94,15 @@ export class OS {
 
   // ------------------------------------------------------------------ screens
   private boot(a: Acts) {
-    const L = this.T, x = IN + 14; let y = 44; this.rect(0, 0, OSW, OSH, OFF);
-    const lines = [`${OWNER.osName} v${OWNER.version} [${process.env.NEXT_PUBLIC_BUILD_ID}]`, ...L.sys]; let left = Math.floor(a.boot * lines.reduce((n, l) => n + l.length + 5, 0) * 1.02);
-    lines.forEach((l, i) => { if (left <= 0) return; this.text(l, x, y, i ? 20 : 32, i ? TXT : G1, left); left -= l.length + 5; y += i ? 23 : 34; });
+    const L = this.T, x = IN + 14; let y = small ? 38 : 44; this.rect(0, 0, OSW, OSH, OFF);
+    const lines = [`${OWNER.osName} v${OWNER.version} [${process.env.NEXT_PUBLIC_BUILD_ID}]`, ...L.sys].filter((l) => l || !small); let left = Math.floor(a.boot * lines.reduce((n, l) => n + l.length + 5, 0) * 1.02);
+    lines.forEach((l, i) => { if (left <= 0) return; this.text(l, x, y, i ? 20 : 32, i ? TXT : G1, left); left -= l.length + 5; y += (i ? 23 : 34) - (small ? 2 : 0); });
     const blink = Math.floor(this.time * 3) % 2 === 0, p = a.login;
     if (p <= 0) { if (a.boot > 0.02 && blink) this.rect(x, y - 14, 9, 16, ON); return; }
-    y += 2; const w = 420; this.box(x, y, w, 154); this.rect(x, y, w, 24, ON); this.text(L.head, x + 10, y + 18, 20, OFF);
+    y += small ? -8 : 2; const w = small ? 360 : 420, rh = small ? 31 : 36; this.box(x, y, w, small ? 124 : 154); this.rect(x, y, w, 24, ON); this.text(L.head, x + 10, y + 18, 20, OFF);
     const u = OWNER.loginName, nu = Math.round(ramp(p, 0.05, 0.36) * u.length), np = Math.round(ramp(p, 0.42, 0.68) * 8);
-    [[L.user, u.slice(0, nu), p < 0.4], [L.pass, "*".repeat(np), p >= 0.4 && p < 0.72]].forEach(([k, v, on], i) => { const yy = y + 36 + i * 36; this.text(k as string, x + 14, yy + 20); this.box(x + 124, yy, w - 138, 28); this.text(v as string, x + 134, yy + 20); if (on && blink) this.rect(x + 135 + tw(v as string, 20), yy + 6, 9, 16, ON); });
-    if (p > 0.72) this.text(L.auth[p > 0.92 ? 2 : p > 0.82 ? 1 : 0], x + 14, y + 134);
+    [[L.user, u.slice(0, nu), p < 0.4], [L.pass, "*".repeat(np), p >= 0.4 && p < 0.72]].forEach(([k, v, on], i) => { const yy = y + (small ? 29 : 36) + i * rh; this.text(k as string, x + 14, yy + 20); this.box(x + 124, yy, w - 138, 28); this.text(v as string, x + 134, yy + 20); if (on && blink) this.rect(x + 135 + tw(v as string, 20), yy + 6, 9, 16, ON); });
+    if (p > 0.72) this.text(L.auth[p > 0.92 ? 2 : p > 0.82 ? 1 : 0], x + 14, y + (small ? 112 : 134));
   }
   private call() {
     this.rect(0, 0, OSW, OSH, OFF); const s = this.T.call, f = Math.min(48, Math.floor((OSW - 50) / (s.length * 0.4))); if (Math.floor(this.time * 1.25) % 4 === 3) return;
@@ -103,14 +110,14 @@ export class OS {
   }
   private desk() {
     this.rect(0, 0, OSW, OSH, OFF); for (let y = 10; y < OSH - BAR; y += 14) for (let x = 6; x < OSW; x += 14) this.rect(x, y, 2, 2, LOW);
-    const s = OWNER.osName, f = Math.min(150, Math.floor((OSW - 60) / (s.length * 0.4))); this.text(s, (OSW - tw(s, f)) / 2, 250, f, LOW);
+    const s = OWNER.osName, f = Math.min(small ? 110 : 150, Math.floor((OSW - 60) / (s.length * 0.4))); this.text(s, (OSW - tw(s, f)) / 2, OSH * 0.545, f, LOW);
   }
   private taskbar() {
     const y = OSH - BAR, L = this.T; this.rect(0, y, OSW, BAR, OFF); this.rect(0, y, OSW, 2, ON);
-    let x = IN + this.button(L.start, IN, y + 4, BAR - 5, "menu", 16, this.menu, tw(L.start, 16) + 16) + 8;
+    let x = IN + this.button(L.start, IN, y + 4, BAR - 5, "menu", 20, this.menu, tw(L.start, 20) + 16) + 8;
     const top = this.mode === "use" ? [...this.wins].reverse().find((w) => w.on)?.id : this.focus && !this.shut.has(this.focus) ? this.focus : null;
-    for (const id of IDS) x += this.button(this.title(id), x, y + 4, BAR - 5, `task:${id}`, 16, id === top, tw(this.title(id), 16) + 14) + 5;
-    const clock = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); this.text(clock, OSW - IN - tw(clock, 16) - 2, y + 18, 16, AMB);
+    for (const id of IDS) { if (small && id !== top) continue; /* phones have room for one */ const s = this.title(id).replace(".exe", ""); x += this.button(s, x, y + 4, BAR - 5, `task:${id}`, 20, id === top, tw(s, 20) + 14) + 5; }
+    const clock = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); this.text(clock, OSW - IN - tw(clock, 20) - 2, y + 19, 20, AMB);
   }
   private startMenu() {
     if (!this.menu) return; const L = this.T; const items: [string, string][] = IDS.map((id) => [this.title(id), `open:${id}`]); if (this.mode === "use") items.push([L.exit, "exit"]);
@@ -127,40 +134,53 @@ export class OS {
   }
   /** Text of a window as positioned lines. */
   private page(id: WinId, w: number) {
-    const key = `${id}:${w}`; const old = this.pages.get(key); if (old) return old; const lines: Line[] = []; let y = 0; const P = portfolio(this.locale), n = Math.floor(w / 8);
-    const para = (s: string, c = TXT, x = 0) => { for (const l of wrap(s, n - x / 8)) { y += 21; lines.push({ s: l, x, y, f: 20, c }); } };
-    if (id === "about") P.about.forEach((q, i) => { y += i ? 40 : 26; lines.push({ s: q.title, x: 0, y, f: 32, c: ON }); y += 5; q.body.forEach((b, k) => { if (k && !q.list) y += 8; if (q.list) { lines.push({ s: "-", x: 0, y: y + 21, f: 20, c: AMB }); para(b, TXT, 16); } else para(b); }); });
-    else P.skills.forEach((q, i) => { y += i ? 36 : 22; lines.push({ s: ` ${q.title} `, x: 0, y, f: 20, c: OFF, box: true }); y += 3; para(q.items); });
+    const key = `${id}:${w}`; const old = this.pages.get(key); if (old) return old; const lines: Line[] = []; let y = 0; const P = portfolio(this.locale), leaf = FULL.h - 38, leaves = small && id === "about";
+    const para = (s: string, f = F, x = 0) => { for (const l of wrap(s, Math.floor((w - x) / (f * 0.4)))) { y += step(f); if (leaves && y % leaf > leaf - 6) y = Math.ceil(y / leaf) * leaf; if (leaves && y % leaf < step(f)) y += step(f) - (y % leaf); lines.push({ s: l, x, y, f, c: TXT }); } };
+    if (leaves) P.about.forEach((q, i) => { // phones: every part starts a page of its own, in the largest letters that fit
+      const x = q.list ? 16 : 0, tall = (f: number) => q.body.reduce((n, b) => n + wrap(b, Math.floor((w - x) / (f * 0.4))).length * step(f) + 6, 42), f = tall(F) <= leaf - 6 ? F : 20;
+      if (i) y = Math.ceil(y / leaf) * leaf; y += 34; lines.push({ s: q.title, x: 0, y, f: 40, c: ON }); y += 8;
+      q.body.forEach((b, k) => { if (k) y += 6; const n = lines.length; para(b, f, x); if (q.list) lines.push({ s: "-", x: 0, y: lines[n].y, f, c: AMB }); });
+    });
+    else if (id === "about") P.about.forEach((q, i) => { y += i ? 52 : 34; lines.push({ s: q.title, x: 0, y, f: 40, c: ON }); y += 8; q.body.forEach((b, k) => { if (k) y += q.list ? 5 : 12; if (q.list) { lines.push({ s: "-", x: 0, y: y + F, f: F, c: AMB }); para(b, F, 20); } else para(b); }); });
+    else P.skills.forEach((q, i) => { y += i ? 40 : 22; lines.push({ s: ` ${q.title} `, x: 0, y, f: 20, c: OFF, box: true }); y += 3; para(q.items); });
     if (id === "skills") { y += 38; lines.push({ s: this.T.shelf, x: 0, y, f: 20, c: ON, url: "shelf" }); y += 6; }
-    const p = { lines, h: y + 8 }; this.pages.set(key, p); return p;
+    const p = { lines, h: leaves ? Math.ceil(y / leaf) * leaf : y + 8 }; this.pages.set(key, p); return p;
   }
   private textBody(w: Win) {
     const x = w.x + 14, y = w.y + 30, ww = w.w - 44, h = w.h - 38, p = this.page(w.id, ww), g = this.g, max = Math.max(0, p.h - h); w.scroll = clamp(w.scroll, 0, max); const s = Math.round(w.scroll);
     g.save(); g.beginPath(); g.rect(x - 4, y, ww + 8, h); g.clip();
-    for (const l of p.lines) { const yy = y + l.y - s; if (yy < y - 4 || yy > y + h + 34) continue; if (l.url) { if (yy < y + h + 8) this.button(l.s, x, yy - 19, 26, l.url); continue; } if (l.box) this.rect(x, yy - 16, tw(l.s, l.f), 20, ON); this.text(l.s, x + l.x, yy, l.f, l.c); }
+    for (const l of p.lines) { const yy = y + l.y - s; if (small && !l.url ? yy < y + l.f * 0.62 || yy > y + h - 6 : yy < y - 4 || yy > y + h + 34) continue; /* phones turn pages: whole lines only */ if (l.url) { if (yy < y + h + 8) this.button(l.s, x, yy - 19, 26, l.url); continue; } if (l.box) this.rect(x, yy - 16, tw(l.s, l.f), 20, ON); this.text(l.s, x + l.x, yy, l.f, l.c); }
     g.restore();
     if (max) { const bh = Math.max(28, (h * h) / p.h), bx = w.x + w.w - 20; this.box(bx, y, 12, h - 2); this.rect(bx + 3, y + 3 + ((h - 8 - bh) * s) / max, 6, bh, ON); }
   }
   private contactBody(w: Win) {
-    const names = { email: this.T.mail, linkedin: "LINKEDIN", github: "GITHUB" }, big = w.w > 420, f = big ? 40 : 20, rh = big ? 92 : 44; let y = w.y + (big ? 36 : 32); if (big) { this.text(UI[this.locale].findMe, w.x + 20, y + 34, 40); y += 56; }
-    LINKS.forEach((b) => { const act = `url:${b.url}`, on = this.hover === act, x = w.x + 14, ww = w.w - 28; this.rect(x, y, ww, rh, on ? CY : OFF); this.box(x, y, ww, rh, on ? CY : ON); this.text(names[b.id], x + 12, y + (big ? 26 : 16), big ? 20 : 16, on ? OFF : AMB); const lf = Math.min(f, Math.floor((ww - 24) / (b.text.length * 0.4))); this.text(b.text, x + 12, y + rh - (big ? 22 : 9), lf, on ? OFF : CY); this.hit(x, y, ww, rh, act); y += rh + 8; });
+    const names = { email: this.T.mail, linkedin: "LINKEDIN", github: "GITHUB" }, full = small && this.mode === "story", big = w.w > 420, f = big ? 40 : full ? 32 : 20, rh = big ? 92 : full ? 65 : 44; let y = w.y + (big ? 36 : 32); if (big) { this.text(UI[this.locale].findMe, w.x + 20, y + 34, 40); y += 56; }
+    LINKS.forEach((b) => { const act = `url:${b.url}`, on = this.hover === act, x = w.x + 14, ww = w.w - 28; this.rect(x, y, ww, rh, on ? CY : OFF); this.box(x, y, ww, rh, on ? CY : ON); this.text(names[b.id], x + 12, y + (big ? 26 : 16), big ? 20 : 16, on ? OFF : AMB); const lf = Math.min(f, Math.floor((ww - 24) / (b.text.length * 0.4))); this.text(b.text, x + 12, y + rh - (big ? 22 : full ? 12 : 9), lf, on ? OFF : CY); this.hit(x, y, ww, rh, act); y += rh + 8; });
   }
   private projectBody(w: Win) {
-    const secs = portfolio(this.locale).projects.slice(0, TAPES), L = this.T, x = w.x + 12, y = w.y + 34, ww = w.w - 24, p = w.w > 540 ? 3 : 2, bottom = w.y + w.h - 34;
-    const tab = (ww - 4 * (TAPES - 1)) / TAPES; secs.forEach((s, i) => this.button(cut(`${i + 1} ${s.name.toUpperCase()}`, Math.floor((tab - 8) / 6.4)), x + i * (tab + 4), bottom, 24, `tape:${i}`, 16, i === (this.tapeIn >= 0 ? this.tapeIn : this.tapeNext), tab));
+    const secs = portfolio(this.locale).projects.slice(0, TAPES), L = this.T, x = w.x + 12, y = w.y + 34, ww = w.w - 24, p = small ? 1 : w.w > 540 ? 3 : 2, bottom = w.y + w.h - (small ? 40 : 36);
+    // phones: only the numbers, at the right end of the row with the links
+    const tab = small ? 30 : (ww - 4 * (TAPES - 1)) / TAPES, tabs = small ? x + ww - TAPES * tab - 4 * (TAPES - 1) : x, names = secs.map((s, i) => small ? `${i + 1}` : `${i + 1} ${s.name.toUpperCase()}`), tf = names.every((s) => tw(s, 20) <= tab - 8) ? 20 : 16;
+    names.forEach((s, i) => this.button(cut(s, Math.floor((tab - 8) / (tf * 0.4))), tabs + i * (tab + 4), bottom, small ? 32 : 26, `tape:${i}`, tf, i === (this.tapeIn >= 0 ? this.tapeIn : this.tapeNext), tab));
     const i = this.tapeIn;
     if (i < 0) { // waiting for a cassette
       const cx = w.x + w.w / 2, cy = y + (bottom - y) / 2, s = this.tapeNext < 0 ? L.pick : `${L.insert}: ${secs[this.tapeNext].name}`; this.box(cx - 62, cy - 62, 124, 76, ON, 3); this.rect(cx - 50, cy - 52, 100, 14, ON); this.box(cx - 34, cy - 30, 68, 24); const a = this.time * 5;
-      [-20, 20].forEach((q) => { for (let k = 0; k < 6; k++) this.rect(cx + q + Math.cos(a + k * 1.047) * 7 - 1, cy - 18 + Math.sin(a + k * 1.047) * 7 - 1, 3, 3, ON); }); if (Math.floor(this.time * 2) % 3) this.text(s, cx - tw(s, 20) / 2, cy + 44); return;
+      [-20, 20].forEach((q) => { for (let k = 0; k < 6; k++) this.rect(cx + q + Math.cos(a + k * 1.047) * 7 - 1, cy - 18 + Math.sin(a + k * 1.047) * 7 - 1, 3, 3, ON); }); if (Math.floor(this.time * 2) % 3) this.text(s, cx - tw(s, F) / 2, cy + 50, F); return;
     }
-    const s = secs[i]; this.cover(s.cover ?? COVERS[i], x, y, p); const tx = x + 64 * p + 18, n = Math.floor((x + ww - tx) / 8); let ty = y + 26; const typed = Math.floor(this.since * 240);
-    const yr = s.year ?? "", nf = Math.min(p === 3 ? 40 : 32, Math.floor((x + ww - tx - 12 - tw(yr, 20)) / (s.name.length * 0.4))); this.text(s.name, tx, ty, nf, G1); this.text(yr, tx + tw(s.name, nf) + 12, ty, 20, MID); ty += 10; let left = typed; for (const l of wrap(s.text, n)) { ty += 21; this.text(l, tx, ty, 20, TXT, left); left -= l.length; }
-    if (s.stack) { ty += 8; for (const l of wrap(s.stack, Math.floor((x + ww - tx) / 6.4))) { ty += 18; this.text(l, tx, ty, 16, MID, left); left -= l.length; } }
-    if (left > 0) { let bx = tx; const by = Math.min(bottom - 38, Math.max(ty + 14, y + 78 * p - 28)); if (s.demo) bx += this.button(L.demo, bx, by, 28, `url:${s.demo}`, 20, true) + 10; if (s.code) this.button(L.code, bx, by, 28, `url:${s.code}`, 20, !s.demo); }
+    const s = secs[i], name = s.name, yr = s.year ?? ""; this.cover(s.cover ?? COVERS[i], x, y, p); const tx = x + 64 * p + (small ? 12 : 18), side = x + ww - tx; let ty = y + 28; const typed = Math.floor(this.since * (small ? 480 : 240));
+    const nf = Math.min(small || p === 3 ? 40 : 32, Math.floor((side - 12 - tw(yr, 20)) / (name.length * 0.4))); this.text(name, tx, ty, nf, G1); this.text(yr, tx + tw(name, nf) + 12, ty, 20, MID); ty += small ? 2 : 10; let left = typed;
+    const lay = (f: number) => { // phones: the text runs on under the picture
+      const all = wrap(s.text, Math.floor(side / (f * 0.4))); if (!small) return { beside: all, under: [] as string[] };
+      const beside = all.slice(0, 2), rest = s.text.trim().slice(beside.join(" ").length + 1); return { beside, under: rest ? wrap(rest, Math.floor(ww / (f * 0.4))) : [] };
+    };
+    const stack = s.stack ? wrap(s.stack, Math.floor((small ? ww : side) / 8)) : [], room = bottom - ty - (small ? 8 : 56) - stack.length * 21, big = lay(F), f = (big.beside.length + big.under.length) * step(F) <= room ? F : 20, t = f === F ? big : lay(20);
+    for (const l of t.beside) { ty += step(f); this.text(l, tx, ty, f, TXT, left); left -= l.length; } for (const l of t.under) { ty += step(f); this.text(l, x, ty, f, TXT, left); left -= l.length; }
+    ty = small ? Math.max(ty, y + 86) + 4 : ty + 8; for (const l of stack) { ty += 21; this.text(l, small ? x : tx, ty, 20, MID, left); left -= l.length; }
+    if (left > 0) { let bx = small ? x : tx; const by = small ? bottom : Math.min(bottom - 42, Math.max(ty + 14, y + 78 * p - 28)); if (s.demo) bx += this.button(L.demo, bx, by, 32, `url:${s.demo}`, 20, true) + 10; if (s.code) this.button(L.code, bx, by, 32, `url:${s.code}`, 20, !s.demo); }
   }
   private drawWin(w: Win, active: boolean) {
     if (w.k <= 0) return; const r = this.mode === "story" ? { ...w, ...FULL } : w;
-    if (w.k < 1) { const e = 1 - Math.pow(1 - w.k, 2), i = IDS.indexOf(w.id), fx = 110 + i * 100, fy = OSH - BAR; for (let q = 0; q < 3; q++) { const k = clamp(e - q * 0.12); this.box(fx + (r.x - fx) * k, fy + (r.y - fy) * k, 80 + (r.w - 80) * k, 18 + (r.h - 18) * k); } return; }
+    if (w.k < 1) { const e = 1 - Math.pow(1 - w.k, 2), i = IDS.indexOf(w.id), fx = (110 + i * 100) * (OSW / 648), fy = OSH - BAR; for (let q = 0; q < 3; q++) { const k = clamp(e - q * 0.12); this.box(fx + (r.x - fx) * k, fy + (r.y - fy) * k, 80 + (r.w - 80) * k, 18 + (r.h - 18) * k); } return; }
     this.frame(r, w.id === "projects" && this.tapeIn >= 0 ? `${this.title(w.id)}  ${this.tapeIn + 1}/${TAPES}` : this.title(w.id), active); if (w.id === "projects") this.projectBody(r); else if (w.id === "contact") this.contactBody(r); else { this.textBody(r); w.scroll = r.scroll; }
   }
 
@@ -194,7 +214,7 @@ export class OS {
     if (mode === "story" && focus !== this.focus) { this.focus = focus; this.shut.clear(); this.menu = false; if (focus) this.front(focus); }
     this.tapeIn = a.playing; this.tapeNext = a.wanted; this.since = a.since; let moving = false;
     for (const w of this.wins) { const goal = (mode === "use" ? w.on : mode === "story" && w.id === focus && !this.shut.has(w.id)) ? 1 : 0; if (w.k !== goal) { moving = true; w.k = goal > w.k ? Math.min(1, w.k + dt / 0.30) : Math.max(0, w.k - dt / 0.18); } }
-    if (mode === "story" && focus === "about") { const w = this.win("about"), p = this.page("about", FULL.w - 44); if (this.reading !== m.about) { this.reading = m.about; w.scroll = m.about * Math.max(0, p.h - (FULL.h - 38)); } }
+    if (mode === "story" && focus === "about") { const w = this.win("about"), p = this.page("about", FULL.w - 44); if (this.reading !== m.about) { this.reading = m.about; const max = Math.max(0, p.h - (FULL.h - 38)), at = m.about * max; w.scroll = at; } }
     const live = mode === "boot" ? 6 : this.win("projects").k >= 1 ? 8 : 2.5, typing = this.since < 2.5 && this.win("projects").k >= 1;
     const key = [mode, focus, this.hover, this.menu, a.boot.toFixed(3), a.login.toFixed(3), this.tapeIn, this.tapeNext, Math.floor(time * (typing ? 30 : live)), this.wins.map((w) => `${w.id}${w.k.toFixed(2)},${w.x | 0},${w.y | 0},${w.scroll | 0}`), Math.floor(Date.now() / 60000)].join();
     if (!moving && key === this.last) return false; this.last = key; this.hits = [];
@@ -202,6 +222,8 @@ export class OS {
     return true;
   }
   private reading = -1;
+  /** How many screens the about text takes. */
+  get aboutPages() { const h = FULL.h - 38; return small ? this.page("about", FULL.w - 44).h / h : 1 + Math.ceil(Math.max(0, this.page("about", FULL.w - 44).h - h) / (h - 30)); }
 
   // ------------------------------------------------------------------ pointer (canvas pixels, also outside the glass while dragging)
   get dragging() { return !!this.drag; }
@@ -226,5 +248,5 @@ export class OS {
     return { used: true };
   }
   up() { this.drag = null; }
-  wheel(x: number, y: number, dy: number) { const w = [...this.wins].reverse().find((q) => q.k >= 1 && x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h); if (w) w.scroll += dy * 0.35; }
+  wheel(x: number, y: number, dy: number) { if (this.drag) return; const w = [...this.wins].reverse().find((q) => q.k >= 1 && x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h); if (w) w.scroll += dy * 0.35; }
 }
