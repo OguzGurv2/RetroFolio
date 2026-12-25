@@ -22,7 +22,7 @@ Scroll towards the desk, boot the computer, and your projects load from cassette
 - **A computer that works.** Your content is drawn on its screen, with windows to drag and links to click.
 - **Projects on cassettes, skills on VHS tapes.** Labels are printed from your text.
 - **Things to touch.** The desk lamp, the lava lamp and a boombox with four lo-fi tracks.
-- **Phones too.** The same room, with its own camera path.
+- **Phones too.** The same room with larger text, one swipe per stop, and a look around by turning the phone.
 - **Readable without 3D.** All content is also plain HTML, for search engines, screen readers, old browsers and visitors who prefer less motion.
 - **Any number of languages.** English is on, Turkish is included as an example.
 - **No database, no CMS, no keys.** You edit three files.
@@ -72,7 +72,7 @@ Then replace these images:
 {
   name: "My Shop",
   year: "2026",
-  text: "What it is, who it is for and what makes it interesting.",
+  text: "What it is and who it is for, in a sentence or two.",
   stack: "Next.js · Stripe",
   code: "https://github.com/me/shop",
   demo: "https://shop.example.com",
@@ -126,6 +126,8 @@ src/app
 - Without WebGL 2, or with reduced motion switched on, visitors get the text view.
 
 ## Changelog
+
+**v2.0.1**: better on phones. Larger text on the computer, one swipe per stop, the cassettes seen from above, a look around by turning the phone, and no more black flashes when the browser's bars slide.
 
 **v2.0.0**: a new site. The CRT desktop became a full 3D room, content moved to three config files, and Tailwind CSS was removed.
 
